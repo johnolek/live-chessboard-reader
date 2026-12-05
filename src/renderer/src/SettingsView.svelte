@@ -1,7 +1,11 @@
 <script lang="ts">
   import { IconFolder } from "@tabler/icons-svelte-runes";
   import { onMount } from "svelte";
-  import { t } from "./i18n";
+  import { catalogs, type Language } from "./i18n/catalogs";
+  import { translations, type LanguageChoice } from "./i18n/translations.svelte";
+
+  let t = $derived(translations.t);
+  const languages = Object.entries(catalogs) as [Language, (typeof catalogs)[Language]][];
 
   let { ondone }: { ondone: () => void } = $props();
   let lichessToken = $state("");
@@ -24,6 +28,15 @@
 </script>
 
 <section class="settings">
+  <label class="field">
+    {t.language}
+    <select value={translations.choice} onchange={(event) => translations.choose(event.currentTarget.value as LanguageChoice)}>
+      <option value="system">{t.systemLanguage}</option>
+      {#each languages as [language, catalog] (language)}
+        <option value={language}>{catalog.languageName}</option>
+      {/each}
+    </select>
+  </label>
   <label class="field">
     {t.lichessToken}
     <input type="password" bind:value={lichessToken} autocomplete="off" spellcheck="false" />

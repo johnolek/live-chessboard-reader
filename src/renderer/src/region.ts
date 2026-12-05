@@ -1,7 +1,7 @@
 import { mount } from "svelte";
-import { t } from "./i18n";
+import { translations } from "./i18n/translations.svelte";
 import RegionPicker from "./RegionPicker.svelte";
 
-document.title = t.selectRegion;
+document.title = translations.t.selectRegion;
 
 mount(RegionPicker, { target: document.getElementById("region")! });

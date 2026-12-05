@@ -1,6 +1,9 @@
 import type { Messages } from "./en";
 
 export const nl: Messages = {
+  languageName: "Nederlands",
+  language: "Taal",
+  systemLanguage: "Systeemtaal",
   resume: "Hervatten",
   pause: "Pauzeren",
   selectRegion: "Gebied kiezen",

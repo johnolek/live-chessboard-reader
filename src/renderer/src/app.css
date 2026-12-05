@@ -175,7 +175,8 @@ button.link {
   color: var(--muted);
 }
 
-.field input {
+.field input,
+.field select {
   padding: 6px 8px;
   border: 1px solid var(--border);
   border-radius: 6px;

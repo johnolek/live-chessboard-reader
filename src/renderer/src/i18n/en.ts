@@ -1,4 +1,8 @@
 export const en = {
+  /** In the language itself, as the language selector lists it */
+  languageName: "English",
+  language: "Language",
+  systemLanguage: "System language",
   resume: "Resume",
   pause: "Pause",
   selectRegion: "Select region",

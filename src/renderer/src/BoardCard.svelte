@@ -8,8 +8,10 @@
   import { boardPositionFile } from "../../core/position_file";
   import BoardPreview from "./BoardPreview.svelte";
   import { fadeInParams } from "./fade_in";
-  import { t } from "./i18n";
+  import { translations } from "./i18n/translations.svelte";
   import type { LichessFollower } from "./lichess_follower.svelte";
+
+  let t = $derived(translations.t);
 
   const COPIED_SHOWN_MS = 1500;
   const SHOW_PREVIEW_KEY = "boardPreviewShown";

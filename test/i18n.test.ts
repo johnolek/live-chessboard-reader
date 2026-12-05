@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { en } from "../src/renderer/src/i18n/en";
-import { catalogFor } from "../src/renderer/src/i18n/index";
+import { catalogFor } from "../src/renderer/src/i18n/catalogs";
 import { nl } from "../src/renderer/src/i18n/nl";
 
 describe("catalogFor", () => {

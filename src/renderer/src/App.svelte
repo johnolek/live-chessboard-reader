@@ -5,10 +5,12 @@
   import { noBoardPositionFile } from "../../core/position_file";
   import BoardCard from "./BoardCard.svelte";
   import { fadeInParams } from "./fade_in";
-  import { t } from "./i18n";
+  import { translations } from "./i18n/translations.svelte";
   import { LichessFollower } from "./lichess_follower.svelte";
   import { ScreenReader } from "./screen_reader.svelte";
   import SettingsView from "./SettingsView.svelte";
+
+  let t = $derived(translations.t);
 
   const follower = new LichessFollower();
   const reader = new ScreenReader((placement) => follower.isMirror(placement));
