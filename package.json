@@ -1,6 +1,6 @@
 {
   "name": "live-chessboard-reader",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "private": true,
   "type": "module",
   "description": "Reads chessboards on screen and shows their FEN in a floating panel",
