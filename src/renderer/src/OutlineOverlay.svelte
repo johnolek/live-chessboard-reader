@@ -9,14 +9,22 @@
   let t = $derived(translations.t);
   // IPC cannot clone a $state proxy. The corners are sent back to the panel.
   let outlines = $state.raw<Outline[]>([]);
+  let takingClicks = false;
 
   onMount(() => {
-    window.chessboardReader.onOutlines((next) => (outlines = next));
+    window.chessboardReader.onOutlines((next) => {
+      outlines = next;
+      // A button removed from under the pointer never gets pointerleave
+      takeClicks(false);
+    });
   });
 
   // The overlay lets clicks through except while the pointer is on one of its buttons
-  function takeClicks(takeClicks: boolean): void {
-    window.chessboardReader.setOutlinesTakeClicks(takeClicks);
+  function takeClicks(take: boolean): void {
+    if (take === takingClicks) return;
+
+    takingClicks = take;
+    window.chessboardReader.setOutlinesTakeClicks(take);
   }
 
   function watch(outline: Outline): void {
@@ -26,6 +34,7 @@
 </script>
 
 {#each outlines as outline (`${outline.corners.x0},${outline.corners.y0}`)}
+  <!-- No fade out: a fading button can still catch the pointer after the reset -->
   <div
     class="outline"
     class:focused={outline.focused}
@@ -33,10 +42,10 @@
     style:top="{outline.rect.y}px"
     style:width="{outline.rect.width}px"
     style:height="{outline.rect.height}px"
-    transition:fade={fadeInParams()}
+    in:fade={fadeInParams()}
   >
     {#if !outline.focused}
-      <button type="button" onpointerenter={() => takeClicks(true)} onpointerleave={() => takeClicks(false)} onclick={() => watch(outline)}>
+      <button type="button" onpointermove={() => takeClicks(true)} onpointerleave={() => takeClicks(false)} onclick={() => watch(outline)}>
         <IconEye size={14} /> {t.watchThisBoard}
       </button>
     {/if}
