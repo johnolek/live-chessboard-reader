@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { IconFolder } from "@tabler/icons-svelte-runes";
+  import { IconExternalLink, IconFolder } from "@tabler/icons-svelte-runes";
   import { onMount } from "svelte";
   import { catalogs, type Language } from "./i18n/catalogs";
   import { translations, type LanguageChoice } from "./i18n/translations.svelte";
@@ -41,6 +41,10 @@
     {t.lichessToken}
     <input type="password" bind:value={lichessToken} autocomplete="off" spellcheck="false" />
   </label>
+  <div class="token-help">
+    <button type="button" class="link" onclick={() => window.chessboardReader.openLichessTokenPage()}><IconExternalLink size={16} /> {t.createLichessToken}</button>
+    <p class="help">{t.lichessTokenHelp}</p>
+  </div>
   <div class="field">
     {t.positionFilesFolder}
     <code class="path">{positionFolder}</code>

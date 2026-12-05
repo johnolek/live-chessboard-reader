@@ -9,6 +9,12 @@ interface BroadcastRound {
   url: string;
 }
 
+/** Lichess's new-token page with this app's permission ticked and its name filled in */
+export function tokenCreationUrl(): string {
+  const query = new URLSearchParams({ "scopes[]": "study:write", description: BROADCAST_NAME });
+  return `${LICHESS_URL}/account/oauth/token/create?${query}`;
+}
+
 class LichessError extends Error {
   constructor(
     readonly status: number,

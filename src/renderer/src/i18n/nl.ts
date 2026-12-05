@@ -24,6 +24,8 @@ export const nl: Messages = {
   followOnLichess: "Volgen op Lichess",
   openOnLichess: "Openen op Lichess",
   lichessToken: "Lichess-token",
+  createLichessToken: "Lichess-token aanmaken",
+  lichessTokenHelp: "De link opent Lichess met „Aanmaken, bijwerken, verwijderen van studies en uitzendingen” al aangevinkt. Maak daar het token aan en plak het hier.",
   positionFilesFolder: "Map voor positiebestanden",
   choose: "Kiezen…",
   done: "Klaar",

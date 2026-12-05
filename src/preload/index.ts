@@ -18,6 +18,7 @@ const chessboardReader = {
   openWebPage: (url: string): Promise<void> => ipcRenderer.invoke("open-web-page", url),
   pushToLichess: (pgn: string): Promise<void> => ipcRenderer.invoke("lichess:push", pgn),
   lichessRoundUrl: (): Promise<string | null> => ipcRenderer.invoke("lichess:round-url"),
+  openLichessTokenPage: (): Promise<void> => ipcRenderer.invoke("lichess:open-token-page"),
   lichessToken: (): Promise<string> => ipcRenderer.invoke("settings:lichess-token"),
   hasLichessToken: (): Promise<boolean> => ipcRenderer.invoke("settings:has-lichess-token"),
   saveLichessToken: (token: string): Promise<void> => ipcRenderer.invoke("settings:save-lichess-token", token),

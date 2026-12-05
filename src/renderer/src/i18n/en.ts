@@ -23,6 +23,8 @@ export const en = {
   followOnLichess: "Follow on Lichess",
   openOnLichess: "Open on Lichess",
   lichessToken: "Lichess token",
+  createLichessToken: "Create a Lichess token",
+  lichessTokenHelp: "The link opens Lichess with “Create, update, delete studies and broadcasts” already ticked. Create the token there and paste it here.",
   positionFilesFolder: "Position files folder",
   choose: "Choose…",
   done: "Done",

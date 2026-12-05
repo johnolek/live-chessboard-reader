@@ -1,7 +1,7 @@
 import { app, BrowserWindow, clipboard, desktopCapturer, dialog, globalShortcut, ipcMain, screen, session, shell, type DesktopCapturerSource, type Display } from "electron";
 import type { PositionFile } from "../core/position_file";
 import type { CaptureArea } from "../preload";
-import { LichessBroadcast } from "./lichess_broadcast";
+import { LichessBroadcast, tokenCreationUrl } from "./lichess_broadcast";
 import { handleRegionPicking, regionOn } from "./region_picker";
 import { loadRendererPage, PRELOAD_PATH } from "./renderer_page";
 import { writePositionFiles } from "./position_files";
@@ -76,6 +76,7 @@ function handleLichess(): void {
   const broadcast = new LichessBroadcast();
   ipcMain.handle("lichess:push", (_event, pgn: string) => broadcast.push(pgn));
   ipcMain.handle("lichess:round-url", () => broadcast.roundUrl);
+  ipcMain.handle("lichess:open-token-page", () => openWebPage(tokenCreationUrl()));
   ipcMain.handle("settings:lichess-token", () => storedLichessToken());
   ipcMain.handle("settings:has-lichess-token", async () => (await lichessToken()) !== "");
   ipcMain.handle("settings:save-lichess-token", (_event, token: string) => saveLichessToken(token));
