@@ -121,7 +121,7 @@ export class ScreenReader {
     const reads = await this.#search(layout, []);
     if (generation !== this.#generation) return;
 
-    this.#tracker.confirm(reads[0] ?? null);
+    this.#tracker.confirm(this.#tracker.readToFollow(reads));
     this.#tracker.setOthers(reads);
   }
 
@@ -130,7 +130,7 @@ export class ScreenReader {
     const reads = await this.#search(layout, []);
     if (generation !== this.#generation) return;
 
-    this.#tracker.publish(reads[0] ?? null);
+    this.#tracker.publish(this.#tracker.readToFollow(reads));
     this.#tracker.setOthers(reads);
   }
 

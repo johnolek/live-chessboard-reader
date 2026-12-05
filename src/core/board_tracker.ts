@@ -60,6 +60,12 @@ export class BoardTracker {
     return null;
   }
 
+  /** @returns the read at the shown board's spot, or else the first one */
+  readToFollow(reads: BoardRead[]): BoardRead | null {
+    const atBoard = reads.find((read) => this.isAtBoard(read.corners));
+    return atBoard ?? reads[0] ?? null;
+  }
+
   isAtBoard(corners: BoardCorners): boolean {
     return this.#board !== null && sameSpot(this.#board.read.corners, corners);
   }

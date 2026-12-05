@@ -89,6 +89,20 @@ describe("BoardTracker", () => {
     expect(tracker.watchedCorners?.x0).toBe(30);
   });
 
+  it("follows the shown board among a search's boards, wherever it is in the list", () => {
+    const tracker = new BoardTracker();
+    tracker.publish(boardAt(1000, START));
+
+    expect(tracker.readToFollow([boardAt(0, AFTER_E4), boardAt(1010, START)])?.corners.x0).toBe(1010);
+  });
+
+  it("follows the first board a search found once the shown board is gone", () => {
+    const tracker = new BoardTracker();
+    tracker.publish(boardAt(1000, START));
+
+    expect(tracker.readToFollow([boardAt(0, AFTER_E4), boardAt(2000, SICILIAN)])?.corners.x0).toBe(0);
+  });
+
   it("keeps the other boards a search found, without the shown one", () => {
     const tracker = new BoardTracker();
     tracker.publish(boardAt(0, START));

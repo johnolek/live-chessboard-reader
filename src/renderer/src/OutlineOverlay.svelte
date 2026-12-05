@@ -9,31 +9,35 @@
   let t = $derived(translations.t);
   // IPC cannot clone a $state proxy. The corners are sent back to the panel.
   let outlines = $state.raw<Outline[]>([]);
-  let takingClicks = false;
+  let hoveredKey = $state<string | null>(null);
 
   onMount(() => {
     window.chessboardReader.onOutlines((next) => {
       outlines = next;
       // A button removed from under the pointer never gets pointerleave
-      takeClicks(false);
+      if (!next.some((outline) => !outline.focused && keyOf(outline) === hoveredKey)) hover(null);
     });
   });
 
-  // The overlay lets clicks through except while the pointer is on one of its buttons
-  function takeClicks(take: boolean): void {
-    if (take === takingClicks) return;
+  function keyOf(outline: Outline): string {
+    return `${outline.corners.x0},${outline.corners.y0}`;
+  }
 
-    takingClicks = take;
-    window.chessboardReader.setOutlinesTakeClicks(take);
+  // The overlay lets clicks through except while the pointer is on one of its buttons
+  function hover(key: string | null): void {
+    if (key === hoveredKey) return;
+
+    hoveredKey = key;
+    window.chessboardReader.setOutlinesTakeClicks(key !== null);
   }
 
   function watch(outline: Outline): void {
-    takeClicks(false);
+    hover(null);
     window.chessboardReader.focusBoard(outline.corners);
   }
 </script>
 
-{#each outlines as outline (`${outline.corners.x0},${outline.corners.y0}`)}
+{#each outlines as outline (keyOf(outline))}
   <!-- No fade out: a fading button can still catch the pointer after the reset -->
   <div
     class="outline"
@@ -45,7 +49,7 @@
     in:fade={fadeInParams()}
   >
     {#if !outline.focused}
-      <button type="button" onpointermove={() => takeClicks(true)} onpointerleave={() => takeClicks(false)} onclick={() => watch(outline)}>
+      <button type="button" onpointermove={() => hover(keyOf(outline))} onpointerleave={() => hover(null)} onclick={() => watch(outline)}>
         <IconEye size={14} /> {t.watchThisBoard}
       </button>
     {/if}
