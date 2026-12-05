@@ -33,7 +33,8 @@ interface BoardScan {
 
 // fenshot's own recognize() shrinks screenshots to this size before it looks for a board
 const MAX_FRAME_DIMENSION = 1600;
-const MAX_BOARDS = 3;
+// A dense book page holds up to 12 diagrams. Measured on a page of six: each board found added 80 to 600 ms to a search.
+const MAX_BOARDS = 12;
 // fenshot's own masking value: flat mid-grey leaves no gradients to find
 const MASK_GRAY = 128;
 // Measured on the test screens: boxes on a board scored 0.86 to 0.99, boxes half a square

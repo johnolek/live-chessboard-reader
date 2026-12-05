@@ -43,6 +43,16 @@ describe("readBoards", () => {
     expect(placements).toEqual(["rnbqk1nr/ppp2ppp/4p3/3p4/1b1PP3/2N5/PPP2PPP/R1BQKBNR", "rnbqkb1r/pppp1ppp/5n2/4p3/2P5/2N3P1/PP1PPP1P/R1BQKBNR"]);
   });
 
+  it("reads every board on a page of four", async () => {
+    const frame = loadScreen("tiny-green-merida");
+    const [found] = await readBoards(frame, classify);
+    const box = scaleCorners(found.corners, 1 / shrinkScale(frame.width, frame.height));
+    const board = cropFrame(frame, { x: Math.round(box.x0) - 20, y: Math.round(box.y0) - 20, width: Math.round(box.x1 - box.x0) + 40, height: Math.round(box.y1 - box.y0) + 40 });
+
+    const reads = await readBoards(pageOf(board, 4), classify);
+    expect(reads.map((read) => read.placement)).toEqual(Array(4).fill(found.placement));
+  });
+
   it("leaves out a board it is told to exclude", async () => {
     const frame = loadScreen("two-boards");
     const [first, second] = await readBoards(frame, classify);
@@ -65,6 +75,21 @@ function cropFrame(frame: ScreenFrame, crop: { x: number; y: number; width: numb
     rgba.set(frame.rgba.subarray(start, start + crop.width * 4), row * crop.width * 4);
   }
   return { rgba, width: crop.width, height: crop.height };
+}
+
+/** A white page with copies of the board side by side */
+function pageOf(board: ScreenFrame, copies: number): ScreenFrame {
+  const width = board.width * copies * 2;
+  const height = board.height * 3;
+  const rgba = new Uint8ClampedArray(width * height * 4).fill(255);
+  for (let copy = 0; copy < copies; copy++) {
+    const left = board.width * (copy * 2 + 1) - board.width / 2;
+    for (let row = 0; row < board.height; row++) {
+      const start = ((board.height + row) * width + Math.round(left)) * 4;
+      rgba.set(board.rgba.subarray(row * board.width * 4, (row + 1) * board.width * 4), start);
+    }
+  }
+  return { rgba, width, height };
 }
 
 function scrolled(frame: ScreenFrame, pixels: number): ScreenFrame {
