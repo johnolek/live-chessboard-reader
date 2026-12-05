@@ -11,6 +11,8 @@ interface FrameImage {
 
 export interface SearchRequest extends FrameImage {
   kind: "search";
+  /** Boxes in the shrunk frame to leave out of the search */
+  exclude: BoardCorners[];
 }
 
 /** The bitmap holds only `crop`, a part of a frame of frameWidth by frameHeight pixels */
@@ -19,10 +21,10 @@ export interface RereadRequest extends FrameImage {
   crop: PixelRect;
   frameWidth: number;
   frameHeight: number;
-  /** The board's box in the whole shrunk frame, as readBoard reported it */
+  /** The board's box in the whole shrunk frame, as readBoards reported it */
   corners: BoardCorners;
 }
 
 export type RecognitionRequest = SearchRequest | RereadRequest;
 
-export type RecognitionReply = { id: number; read: BoardRead | null } | { id: number; error: string };
+export type RecognitionReply = { id: number; reads: BoardRead[] } | { id: number; error: string };

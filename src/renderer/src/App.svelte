@@ -46,7 +46,7 @@
 
 <main>
   {#if view === "settings"}
-    <SettingsView ondone={closeSettings} />
+    <SettingsView {reader} ondone={closeSettings} />
   {:else}
     <div class="actions">
       {#if reader.paused}

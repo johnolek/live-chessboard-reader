@@ -28,6 +28,8 @@ export const en = {
   positionFilesFolder: "Position files folder",
   choose: "Choose…",
   done: "Done",
+  watchThisBoard: "Watch this board",
+  showOutlines: "Show outlines",
 };
 
 export type Messages = typeof en;

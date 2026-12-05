@@ -18,14 +18,37 @@ interface PanelBoard extends TrackedBoard {
 // Video controls and animations can hide a board for a single read
 const MISSED_READS_BEFORE_OFF_SCREEN = 2;
 
-/** The one board the panel shows. A board confirmed at another spot replaces it. */
+/** The one board the panel shows, and the other boards on screen. A board confirmed at another spot replaces it. */
 export class BoardTracker {
   #board: PanelBoard | null = null;
   #lastRead: BoardRead | null = null;
+  #others: BoardRead[] = [];
   #nextId = 1;
 
   get board(): TrackedBoard | null {
     return this.#board;
+  }
+
+  /** Boards the last search found besides the one shown */
+  get others(): BoardRead[] {
+    return this.#others;
+  }
+
+  /** @param reads every board a search found */
+  setOthers(reads: BoardRead[]): void {
+    this.#others = reads.filter((read) => !this.isAtBoard(read.corners));
+  }
+
+  /** Shows another board from the last search instead */
+  focus(corners: BoardCorners): void {
+    const read = this.#others.find((other) => sameSpot(other.corners, corners));
+    if (!read) return;
+
+    const replaced = this.#board;
+    this.#lastRead = read;
+    this.#board = { id: this.#nextId++, read, previousRead: null, onScreen: true, missedReads: 0 };
+    const remaining = this.#others.filter((other) => other !== read);
+    this.#others = replaced?.onScreen ? [...remaining, replaced.read] : remaining;
   }
 
   /** The box to re-read: a board read once that waits for a second read, or else the board on screen */

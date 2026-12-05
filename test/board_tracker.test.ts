@@ -80,4 +80,24 @@ describe("BoardTracker", () => {
     tracker.confirm(boardAt(1000, AFTER_E4));
     expect(tracker.watchedCorners?.x0).toBe(1000);
   });
+
+  it("keeps the other boards a search found, without the shown one", () => {
+    const tracker = new BoardTracker();
+    tracker.publish(boardAt(0, START));
+
+    tracker.setOthers([boardAt(0, START), boardAt(1000, AFTER_E4)]);
+    expect(tracker.others.map((read) => read.placement)).toEqual([AFTER_E4]);
+  });
+
+  it("switches to another board and keeps the replaced one among the others", () => {
+    const tracker = new BoardTracker();
+    tracker.publish(boardAt(0, START));
+    tracker.setOthers([boardAt(1000, AFTER_E4)]);
+    const firstId = tracker.board?.id;
+
+    tracker.focus(boardAt(1000, AFTER_E4).corners);
+    expect(tracker.board?.read.placement).toBe(AFTER_E4);
+    expect(tracker.board?.id).not.toBe(firstId);
+    expect(tracker.others.map((read) => read.placement)).toEqual([START]);
+  });
 });

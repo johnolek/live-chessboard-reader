@@ -29,4 +29,6 @@ export const nl: Messages = {
   positionFilesFolder: "Map voor positiebestanden",
   choose: "Kiezen…",
   done: "Klaar",
+  watchThisBoard: "Dit bord bekijken",
+  showOutlines: "Randen tonen",
 };

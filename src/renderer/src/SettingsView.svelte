@@ -3,11 +3,12 @@
   import { onMount } from "svelte";
   import { catalogs, type Language } from "./i18n/catalogs";
   import { translations, type LanguageChoice } from "./i18n/translations.svelte";
+  import type { ScreenReader } from "./screen_reader.svelte";
 
   let t = $derived(translations.t);
   const languages = Object.entries(catalogs) as [Language, (typeof catalogs)[Language]][];
 
-  let { ondone }: { ondone: () => void } = $props();
+  let { reader, ondone }: { reader: ScreenReader; ondone: () => void } = $props();
   let lichessToken = $state("");
   let positionFolder = $state("");
 
@@ -37,6 +38,12 @@
       {/each}
     </select>
   </label>
+  {#if window.chessboardReader.canOutline}
+    <label class="switch">
+      <input type="checkbox" checked={reader.showOutlines} onchange={(event) => reader.setShowOutlines(event.currentTarget.checked)} />
+      {t.showOutlines}
+    </label>
+  {/if}
   <label class="field">
     {t.lichessToken}
     <input type="password" bind:value={lichessToken} autocomplete="off" spellcheck="false" />

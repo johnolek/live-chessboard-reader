@@ -15,7 +15,7 @@ export default defineConfig({
     plugins: [svelte()],
     build: {
       rollupOptions: {
-        input: { index: "src/renderer/index.html", region: "src/renderer/region.html" },
+        input: { index: "src/renderer/index.html", region: "src/renderer/region.html", outlines: "src/renderer/outlines.html" },
       },
     },
     server: { port: 3510, strictPort: true },

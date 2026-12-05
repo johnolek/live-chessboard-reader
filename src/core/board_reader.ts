@@ -11,7 +11,7 @@ export interface ScreenFrame {
 export type TileClassifier = (tiles: Float32Array) => Promise<Float32Array>;
 
 export interface BoardRead {
-  /** Board box in the shrunk frame `readBoard` looked at */
+  /** Board box in the shrunk frame `readBoards` looked at */
   corners: BoardCorners;
   /** FEN piece placement read with the image's bottom as White's side */
   placement: string;
@@ -33,6 +33,9 @@ interface BoardScan {
 
 // fenshot's own recognize() shrinks screenshots to this size before it looks for a board
 const MAX_FRAME_DIMENSION = 1600;
+const MAX_BOARDS = 3;
+// fenshot's own masking value: flat mid-grey leaves no gradients to find
+const MASK_GRAY = 128;
 // Measured on the test screens: boxes on a board scored 0.86 to 0.99, boxes half a square
 // or more off a board, or on a screen with no board, 0.21 or less
 const MIN_REREAD_BOARDNESS = 0.5;
@@ -41,16 +44,24 @@ const MIN_REREAD_BOARDNESS = 0.5;
 const UNCHANGED_TILE_DIFFERENCE = 0.02;
 const TILE_PIXELS = 1024;
 
-/** @returns null when nothing in the frame reads as a chess position */
-export async function readBoard(frame: ScreenFrame, classify: TileClassifier): Promise<BoardRead | null> {
+/**
+ * Up to MAX_BOARDS boards. Each board found is greyed out before the next search.
+ * @param exclude boxes, in the shrunk frame, to grey out before searching
+ */
+export async function readBoards(frame: ScreenFrame, classify: TileClassifier, exclude: BoardCorners[] = []): Promise<BoardRead[]> {
   const shrunk = shrinkFrame(frame);
   const classifyBox = fullFrameBoxClassifier(frame, frame.width / shrunk.width, classify);
-  const gray = rgbaToGray(shrunk.rgba, shrunk.width, shrunk.height);
-  const scan = await scanBoard(gray, classifyBox);
-  if (!scan) return null;
+  let gray = exclude.reduce(maskBoard, rgbaToGray(shrunk.rgba, shrunk.width, shrunk.height));
+  const reads: BoardRead[] = [];
+  while (reads.length < MAX_BOARDS) {
+    const scan = await scanBoard(gray, classifyBox);
+    if (!scan) break;
 
-  const highlightedTiles = findHighlightedTiles(shrunk, scan.corners);
-  return { corners: scan.corners, placement: scan.placement, reliable: scan.reliable, confidence: scan.minConfidence, highlightedTiles };
+    const highlightedTiles = findHighlightedTiles(shrunk, scan.corners);
+    reads.push({ corners: scan.corners, placement: scan.placement, reliable: scan.reliable, confidence: scan.minConfidence, highlightedTiles });
+    gray = maskBoard(gray, scan.corners);
+  }
+  return reads;
 }
 
 /** Re-reads a board at a box found earlier without searching, and skips the tile model while its squares look the same */
@@ -134,6 +145,18 @@ async function scanSecondLook(gray: GrayImage, classifyBox: BoxClassifier): Prom
     best = { scan, boardness: score };
   }
   return best?.scan ?? null;
+}
+
+function maskBoard(gray: GrayImage, corners: BoardCorners): GrayImage {
+  const data = Float32Array.from(gray.data);
+  const left = Math.max(0, Math.floor(corners.x0));
+  const right = Math.min(gray.width, Math.ceil(corners.x1));
+  const top = Math.max(0, Math.floor(corners.y0));
+  const bottom = Math.min(gray.height, Math.ceil(corners.y1));
+  for (let y = top; y < bottom; y++) {
+    data.fill(MASK_GRAY, y * gray.width + left, y * gray.width + right);
+  }
+  return { data, width: gray.width, height: gray.height };
 }
 
 function sameCorners(a: BoardCorners, b: BoardCorners): boolean {

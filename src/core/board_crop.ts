@@ -13,7 +13,7 @@ const CROP_MARGIN = 0.1;
 
 /**
  * The part of a frame to re-read for a board: its box plus a margin, in frame pixels.
- * @param corners the board's box in the shrunk frame, as readBoard reports it
+ * @param corners the board's box in the shrunk frame, as readBoards reports it
  */
 export function boardCrop(corners: BoardCorners, frameWidth: number, frameHeight: number): PixelRect {
   const box = scaleCorners(corners, 1 / shrinkScale(frameWidth, frameHeight));

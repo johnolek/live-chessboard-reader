@@ -1,5 +1,5 @@
 import { beforeAll, describe, expect, it } from "vitest";
-import { readBoard, type BoardRead, type TileClassifier } from "../src/core/board_reader";
+import { readBoards, type BoardRead, type TileClassifier } from "../src/core/board_reader";
 import { describePosition } from "../src/core/position";
 import { loadScreen, loadTileClassifier } from "./support/screens";
 
@@ -12,7 +12,7 @@ beforeAll(async () => {
 });
 
 async function readScreen(name: string): Promise<BoardRead> {
-  const read = await readBoard(loadScreen(name), classify);
+  const [read] = await readBoards(loadScreen(name), classify);
   return read!;
 }
 

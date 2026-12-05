@@ -1,5 +1,5 @@
 import { cornersInCrop, type PixelRect } from "../../core/board_crop";
-import { BoardRereader, readBoard, type BoardRead, type ScreenFrame } from "../../core/board_reader";
+import { BoardRereader, readBoards, type BoardRead, type ScreenFrame } from "../../core/board_reader";
 import type { RecognitionReply, RecognitionRequest } from "./recognition_messages";
 import { loadTileClassifier } from "./tile_classifier";
 
@@ -11,21 +11,21 @@ self.onmessage = async (event: MessageEvent<RecognitionRequest>) => {
   const request = event.data;
   let reply: RecognitionReply;
   try {
-    reply = { id: request.id, read: await recognize(request) };
+    reply = { id: request.id, reads: await recognize(request) };
   } catch (error) {
     reply = { id: request.id, error: String(error) };
   }
   self.postMessage(reply);
 };
 
-async function recognize(request: RecognitionRequest): Promise<BoardRead | null> {
+async function recognize(request: RecognitionRequest): Promise<BoardRead[]> {
   const classify = await classifierLoaded;
   const frame = frameOf(request.bitmap, request.panel);
-  if (request.kind === "search") return readBoard(frame, classify);
+  if (request.kind === "search") return readBoards(frame, classify, request.exclude);
 
   const corners = cornersInCrop(request.corners, request.frameWidth, request.frameHeight, request.crop);
   const read = await rereader.reread(frame, corners, classify);
-  return read && { ...read, corners: request.corners };
+  return read ? [{ ...read, corners: request.corners }] : [];
 }
 
 /** The panel is painted grey so its board preview is never read */

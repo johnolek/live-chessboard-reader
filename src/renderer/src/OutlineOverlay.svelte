@@ -1,0 +1,87 @@
+<script lang="ts">
+  import { IconEye } from "@tabler/icons-svelte-runes";
+  import { onMount } from "svelte";
+  import { fade } from "svelte/transition";
+  import type { Outline } from "../../preload";
+  import { fadeInParams } from "./fade_in";
+  import { translations } from "./i18n/translations.svelte";
+
+  let t = $derived(translations.t);
+  // IPC cannot clone a $state proxy. The corners are sent back to the panel.
+  let outlines = $state.raw<Outline[]>([]);
+
+  onMount(() => {
+    window.chessboardReader.onOutlines((next) => (outlines = next));
+  });
+
+  // The overlay lets clicks through except while the pointer is on one of its buttons
+  function takeClicks(takeClicks: boolean): void {
+    window.chessboardReader.setOutlinesTakeClicks(takeClicks);
+  }
+
+  function watch(outline: Outline): void {
+    takeClicks(false);
+    window.chessboardReader.focusBoard(outline.corners);
+  }
+</script>
+
+{#each outlines as outline (`${outline.corners.x0},${outline.corners.y0}`)}
+  <div
+    class="outline"
+    class:focused={outline.focused}
+    style:left="{outline.rect.x}px"
+    style:top="{outline.rect.y}px"
+    style:width="{outline.rect.width}px"
+    style:height="{outline.rect.height}px"
+    transition:fade={fadeInParams()}
+  >
+    {#if !outline.focused}
+      <button type="button" onpointerenter={() => takeClicks(true)} onpointerleave={() => takeClicks(false)} onclick={() => watch(outline)}>
+        <IconEye size={14} /> {t.watchThisBoard}
+      </button>
+    {/if}
+  </div>
+{/each}
+
+<style>
+  :global(html, body) {
+    margin: 0;
+    height: 100%;
+    background: transparent;
+    overflow: hidden;
+  }
+
+  .outline {
+    position: fixed;
+    box-sizing: border-box;
+    border: 1.5px dashed rgb(160 160 168 / 0.9);
+    border-radius: 6px;
+    pointer-events: none;
+  }
+
+  .outline.focused {
+    border: 3px solid #3b82f6;
+    box-shadow: 0 0 0 1px rgb(0 0 0 / 0.35);
+  }
+
+  button {
+    position: absolute;
+    top: 4px;
+    left: 4px;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 3px 8px;
+    border: none;
+    border-radius: 999px;
+    background: rgb(30 31 34 / 0.85);
+    color: #e8e8ea;
+    font: 12px/1.4 system-ui, sans-serif;
+    cursor: pointer;
+    pointer-events: auto;
+  }
+
+  button:hover {
+    background: #3b82f6;
+  }
+</style>

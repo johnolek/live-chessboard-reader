@@ -2,6 +2,7 @@ import { app, BrowserWindow, clipboard, desktopCapturer, dialog, globalShortcut,
 import type { PositionFile } from "../core/position_file";
 import type { CaptureArea } from "../preload";
 import { LichessBroadcast, tokenCreationUrl } from "./lichess_broadcast";
+import { handleOutlineOverlay } from "./outline_overlay";
 import { handleRegionPicking, regionOn } from "./region_picker";
 import { loadRendererPage, PRELOAD_PATH } from "./renderer_page";
 import { writePositionFiles } from "./position_files";
@@ -109,6 +110,7 @@ app.whenReady().then(() => {
   handleLichess();
   handlePositionFiles(panel);
   handleRegionPicking(panel, () => panelDisplay(panel));
+  handleOutlineOverlay(panel, () => panelDisplay(panel));
   globalShortcut.register(READ_NOW_SHORTCUT, () => panel.webContents.send("read-now"));
 });
 

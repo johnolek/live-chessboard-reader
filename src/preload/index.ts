@@ -1,3 +1,4 @@
+import type { BoardCorners } from "@scoriiu/fenshot";
 import { contextBridge, ipcRenderer, type Rectangle } from "electron";
 import type { PositionFile } from "../core/position_file";
 
@@ -7,6 +8,16 @@ export interface CaptureArea {
   display: Rectangle;
   /** The part of the display to read, relative to its top left, or null for all of it */
   region: Rectangle | null;
+}
+
+/** A board outlined on screen */
+export interface Outline {
+  /** The board's box as the panel tracks it, sent back to switch to this board */
+  corners: BoardCorners;
+  /** Where to draw, in points relative to the display's top left */
+  rect: Rectangle;
+  /** The board the panel reads */
+  focused: boolean;
 }
 
 const chessboardReader = {
@@ -32,6 +43,17 @@ const chessboardReader = {
     ipcRenderer.on("region-changed", () => callback());
   },
   hasRegion: (): Promise<boolean> => ipcRenderer.invoke("region:has"),
+  /** Outlines and switching are off on Linux, where Electron cannot keep the overlay out of the capture */
+  canOutline: process.platform !== "linux",
+  showOutlines: (outlines: Outline[]): Promise<void> => ipcRenderer.invoke("outlines:show", outlines),
+  onOutlines: (callback: (outlines: Outline[]) => void): void => {
+    ipcRenderer.on("outlines", (_event, outlines: Outline[]) => callback(outlines));
+  },
+  setOutlinesTakeClicks: (takeClicks: boolean): Promise<void> => ipcRenderer.invoke("outlines:take-clicks", takeClicks),
+  focusBoard: (corners: BoardCorners): Promise<void> => ipcRenderer.invoke("outlines:focus", corners),
+  onFocusBoard: (callback: (corners: BoardCorners) => void): void => {
+    ipcRenderer.on("focus-board", (_event, corners: BoardCorners) => callback(corners));
+  },
   selectRegion: (): Promise<void> => ipcRenderer.invoke("region:select"),
   clearRegion: (): Promise<void> => ipcRenderer.invoke("region:clear"),
   submitRegion: (region: Rectangle): Promise<void> => ipcRenderer.invoke("region:submit", region),

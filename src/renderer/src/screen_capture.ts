@@ -9,6 +9,8 @@ export interface CaptureLayout {
   area: PixelRect;
   /** The panel's rectangle relative to `area`, shadow included */
   panel: PixelRect;
+  /** Stream pixels per display point */
+  pixelsPerPoint: number;
 }
 
 export class ScreenCapture {
@@ -40,7 +42,7 @@ export class ScreenCapture {
     const pixelsPerPoint = video.videoWidth / captureArea.display.width;
     const area = regionRectangle(captureArea, pixelsPerPoint, video.videoWidth, video.videoHeight);
     const panel = panelRectangle(captureArea, pixelsPerPoint, area);
-    return { area, panel };
+    return { area, panel, pixelsPerPoint };
   }
 
   /** @param rect in the stream's pixels */
