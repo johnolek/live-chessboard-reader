@@ -86,6 +86,13 @@ function turnAfterPreviousRead(previousRead: BoardRead | null, placement: string
   return mover === "w" ? "b" : "w";
 }
 
+/** Placements as read off the screen, which may show the board from Black's side */
+export function isOneMoveApart(previousPlacement: string, placement: string): boolean {
+  if (moverBetween(previousPlacement, placement)) return true;
+
+  return moverBetween(flipPlacement(previousPlacement), flipPlacement(placement)) !== null;
+}
+
 function moverBetween(previousPlacement: string, placement: string): Side | null {
   for (const side of ["w", "b"] as const) {
     // chess.js rejects a position whose side not to move is in check, and a screen read can show one

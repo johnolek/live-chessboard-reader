@@ -30,12 +30,17 @@
   }
 </script>
 
-<section class="board-card">
-  <BoardPreview fen={position.fen} orientation={position.orientation} {lastMove} />
-  <code class="fen">{position.fen}</code>
-  {#if !board.read.reliable}
-    <p class="warning" transition:fade={fadeInParams()}>Check this position</p>
-  {/if}
+<section class="board-card" class:off-screen={!board.onScreen}>
+  <div class="status">
+    <span class:warning={!board.read.reliable}>Confidence {Math.round(board.read.confidence * 100)}%</span>
+    {#if !board.onScreen}
+      <span transition:fade={fadeInParams()}>Not on screen</span>
+    {/if}
+  </div>
+  <div class="dims-off-screen">
+    <BoardPreview fen={position.fen} orientation={position.orientation} {lastMove} />
+  </div>
+  <code class="fen dims-off-screen">{position.fen}</code>
   <div class="actions">
     <button type="button" onclick={copyFen}><IconCopy size={16} /> Copy FEN</button>
     {#if copied}

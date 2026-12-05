@@ -1,9 +1,11 @@
-import { readBoards, type BoardRead, type TileClassifier } from "../../core/board_reader";
+import { readBoards, rereadBoards, type ScreenFrame, type TileClassifier } from "../../core/board_reader";
 import { BoardTracker, type TrackedBoard } from "../../core/board_tracker";
 import { ScreenCapture } from "./screen_capture";
 import { loadTileClassifier } from "./tile_classifier";
 
-const READ_INTERVAL_MS = 500;
+// A quick re-read took about 0.1 s in the app. This caps reading at five times a second.
+const MIN_READ_INTERVAL_MS = 200;
+const FULL_SEARCH_INTERVAL_MS = 2000;
 
 export class ScreenReader {
   boards = $state<TrackedBoard[]>([]);
@@ -14,6 +16,7 @@ export class ScreenReader {
   #tracker = new BoardTracker();
   #classify: TileClassifier | null = null;
   #reading = false;
+  #lastFullSearchAt = -Infinity;
 
   async start(): Promise<void> {
     window.chessboardReader.onReadNow(() => this.readNow());
@@ -36,34 +39,64 @@ export class ScreenReader {
   /** The hotkey shows what one read finds without waiting for a second read to agree */
   async readNow(): Promise<void> {
     if (!this.paused) {
-      await this.#read((reads) => this.#tracker.publish(reads));
+      await this.#read((frame, classify) => this.#searchAndPublish(frame, classify));
       return;
     }
 
     await this.#startCapture();
-    await this.#read((reads) => this.#tracker.publish(reads));
+    await this.#read((frame, classify) => this.#searchAndPublish(frame, classify));
     this.#capture.stop();
   }
 
   async #readOnTimer(): Promise<void> {
     // The screen stream gives no signal when a board changes. The panel reads on a timer instead.
     while (true) {
-      await new Promise((resolve) => setTimeout(resolve, READ_INTERVAL_MS));
-      if (this.paused) continue;
+      const startedAt = performance.now();
+      if (this.#isReadDue()) await this.#read((frame, classify) => this.#follow(frame, classify));
 
-      await this.#read((reads) => this.#tracker.confirm(reads));
+      const elapsed = performance.now() - startedAt;
+      await new Promise((resolve) => setTimeout(resolve, Math.max(0, MIN_READ_INTERVAL_MS - elapsed)));
     }
   }
 
-  async #read(record: (reads: BoardRead[]) => void): Promise<void> {
+  #isReadDue(): boolean {
+    if (this.paused) return false;
+
+    const searchDue = performance.now() - this.#lastFullSearchAt >= FULL_SEARCH_INTERVAL_MS;
+    return searchDue || this.#tracker.watchedCorners.length > 0;
+  }
+
+  /** Re-reads known boards, and searches the whole screen when that is due or a known board stopped reading */
+  async #follow(frame: ScreenFrame, classify: TileClassifier): Promise<void> {
+    const watched = this.#tracker.watchedCorners;
+    const searchDue = performance.now() - this.#lastFullSearchAt >= FULL_SEARCH_INTERVAL_MS;
+    if (!searchDue) {
+      const reads = await rereadBoards(frame, watched, classify);
+      if (reads.length === watched.length) {
+        this.#tracker.confirm(reads);
+        return;
+      }
+    }
+
+    this.#lastFullSearchAt = performance.now();
+    const reads = await readBoards(frame, classify);
+    this.#tracker.confirm(reads);
+  }
+
+  async #searchAndPublish(frame: ScreenFrame, classify: TileClassifier): Promise<void> {
+    this.#lastFullSearchAt = performance.now();
+    const reads = await readBoards(frame, classify);
+    this.#tracker.publish(reads);
+  }
+
+  async #read(record: (frame: ScreenFrame, classify: TileClassifier) => Promise<void>): Promise<void> {
     const classify = this.#classify;
     if (this.#reading || !classify || this.captureFailed) return;
 
     this.#reading = true;
     try {
       const frame = await this.#capture.grab();
-      const reads = await readBoards(frame, classify);
-      record(reads);
+      await record(frame, classify);
       this.boards = this.#tracker.boards.map((board) => ({ ...board }));
       this.hasRead = true;
     } finally {

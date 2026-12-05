@@ -57,6 +57,7 @@ describe("describePosition choices", () => {
     corners: { x0: 0, y0: 0, x1: 80, y1: 80 },
     placement: "4k3/8/8/8/8/8/8/4K3",
     reliable: true,
+    confidence: 1,
     highlightedTiles: [],
   };
 

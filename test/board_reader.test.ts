@@ -1,5 +1,5 @@
 import { beforeAll, describe, expect, it } from "vitest";
-import { readBoards, type TileClassifier } from "../src/core/board_reader";
+import { readBoards, rereadBoards, type TileClassifier } from "../src/core/board_reader";
 import { loadScreen, loadTileClassifier } from "./support/screens";
 
 let classify: TileClassifier;
@@ -45,6 +45,24 @@ describe("readBoards", () => {
   it("finds nothing on a screen with no board", async () => {
     const reads = await readBoards(loadScreen("no-board"), classify);
 
+    expect(reads).toEqual([]);
+  });
+});
+
+describe("rereadBoards", () => {
+  it("reads a board again at the box found earlier", async () => {
+    const frame = loadScreen("italian-brown-cburnett");
+    const [found] = await readBoards(frame, classify);
+
+    const [reread] = await rereadBoards(frame, [found.corners], classify);
+    expect(reread.placement).toBe(found.placement);
+    expect(reread.highlightedTiles).toEqual(found.highlightedTiles);
+  });
+
+  it("leaves out a box whose board is gone", async () => {
+    const [found] = await readBoards(loadScreen("italian-brown-cburnett"), classify);
+
+    const reads = await rereadBoards(loadScreen("no-board"), [found.corners], classify);
     expect(reads).toEqual([]);
   });
 });
