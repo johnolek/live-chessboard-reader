@@ -67,6 +67,8 @@ main {
 .status {
   display: flex;
   justify-content: space-between;
+  align-items: center;
+  min-height: 17px;
   color: var(--muted);
   font-size: 12px;
 }

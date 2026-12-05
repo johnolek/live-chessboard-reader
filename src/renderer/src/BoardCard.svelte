@@ -7,6 +7,7 @@
   import { describePosition, type Side } from "../../core/position";
   import { boardPositionFile } from "../../core/position_file";
   import BoardPreview from "./BoardPreview.svelte";
+  import ConfidenceMeter from "./ConfidenceMeter.svelte";
   import { fadeInParams } from "./fade_in";
   import { translations } from "./i18n/translations.svelte";
   import type { LichessFollower } from "./lichess_follower.svelte";
@@ -74,7 +75,7 @@
 
 <section class="board-card" class:off-screen={!board.onScreen}>
   <div class="status">
-    <span class:warning={!board.read.reliable}>{t.confidence(Math.round(board.read.confidence * 100))}</span>
+    <ConfidenceMeter confidence={board.read.confidence} label={t.confidence(Math.round(board.read.confidence * 100))} />
     {#if following && follower.pushFailed}
       <span class="warning" transition:fade={fadeInParams()}>{t.couldNotReachLichess}</span>
     {:else if !board.onScreen}
