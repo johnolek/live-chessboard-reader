@@ -36,6 +36,10 @@ const MAX_FRAME_DIMENSION = 1600;
 // Measured on the test screens: boxes on a board scored 0.86 to 0.99, boxes half a square
 // or more off a board, or on a screen with no board, 0.21 or less
 const MIN_REREAD_BOARDNESS = 0.5;
+// Measured on the test screen: re-encoding it as a JPEG at quality 60 moved a square by 0.0043 at most,
+// while squares with different contents differ by 0.083 or more in 95% of pairs
+const UNCHANGED_TILE_DIFFERENCE = 0.02;
+const TILE_PIXELS = 1024;
 
 /** @returns null when nothing in the frame reads as a chess position */
 export async function readBoard(frame: ScreenFrame, classify: TileClassifier): Promise<BoardRead | null> {
@@ -49,26 +53,49 @@ export async function readBoard(frame: ScreenFrame, classify: TileClassifier): P
   return { corners: scan.corners, placement: scan.placement, reliable: scan.reliable, confidence: scan.minConfidence, highlightedTiles };
 }
 
-/**
- * Reads a board at a box found earlier without searching the frame.
- * @returns null when the box no longer holds a board
- */
-export async function rereadBoard(frame: ScreenFrame, corners: BoardCorners, classify: TileClassifier): Promise<BoardRead | null> {
-  const shrunk = shrinkFrame(frame);
-  const gray = rgbaToGray(shrunk.rgba, shrunk.width, shrunk.height);
-  if (boardness(gray, corners) < MIN_REREAD_BOARDNESS) return null;
+/** Re-reads a board at a box found earlier without searching, and skips the tile model while its squares look the same */
+export class BoardRereader {
+  #classified: { corners: BoardCorners; tiles: Float32Array; result: RecognitionResult } | null = null;
 
-  const classifyBox = fullFrameBoxClassifier(frame, frame.width / shrunk.width, classify);
-  const result = await classifyBox(corners);
-  if (!hasOneKingEach(result.placement)) return null;
+  /** @returns null when the box no longer holds a board */
+  async reread(frame: ScreenFrame, corners: BoardCorners, classify: TileClassifier): Promise<BoardRead | null> {
+    const shrunk = shrinkFrame(frame);
+    const gray = rgbaToGray(shrunk.rgba, shrunk.width, shrunk.height);
+    if (boardness(gray, corners) < MIN_REREAD_BOARDNESS) return null;
 
-  const highlightedTiles = findHighlightedTiles(shrunk, corners);
-  const reliable = result.minConfidence >= CONFIDENCE_FLOOR;
-  return { corners, placement: result.placement, reliable, confidence: result.minConfidence, highlightedTiles };
+    const fullGray = shrunk === frame ? gray : rgbaToGray(frame.rgba, frame.width, frame.height);
+    const tiles = extractTiles(fullGray, scaleCorners(corners, frame.width / shrunk.width));
+    const result = await this.#classify(corners, tiles, classify);
+    if (!hasOneKingEach(result.placement)) return null;
+
+    const highlightedTiles = findHighlightedTiles(shrunk, corners);
+    const reliable = result.minConfidence >= CONFIDENCE_FLOOR;
+    return { corners, placement: result.placement, reliable, confidence: result.minConfidence, highlightedTiles };
+  }
+
+  /** The reference tiles stay those of the last classified read. A slow change still adds up past the threshold. */
+  async #classify(corners: BoardCorners, tiles: Float32Array, classify: TileClassifier): Promise<RecognitionResult> {
+    const last = this.#classified;
+    if (last && sameCorners(last.corners, corners) && tilesLookTheSame(last.tiles, tiles)) return last.result;
+
+    const probabilities = await classify(tiles);
+    const result = probsToPlacement(probabilities);
+    this.#classified = { corners, tiles, result };
+    return result;
+  }
+}
+
+/** How much shrinkFrame scales a frame of this size, 1 for none */
+export function shrinkScale(width: number, height: number): number {
+  return Math.min(1, MAX_FRAME_DIMENSION / Math.max(width, height));
+}
+
+export function scaleCorners(corners: BoardCorners, factor: number): BoardCorners {
+  return { x0: corners.x0 * factor, y0: corners.y0 * factor, x1: corners.x1 * factor, y1: corners.y1 * factor };
 }
 
 export function shrinkFrame(frame: ScreenFrame): ScreenFrame {
-  const scale = Math.min(1, MAX_FRAME_DIMENSION / Math.max(frame.width, frame.height));
+  const scale = shrinkScale(frame.width, frame.height);
   if (scale === 1) return frame;
 
   const width = Math.round(frame.width * scale);
@@ -109,6 +136,20 @@ async function scanSecondLook(gray: GrayImage, classifyBox: BoxClassifier): Prom
   return best?.scan ?? null;
 }
 
+function sameCorners(a: BoardCorners, b: BoardCorners): boolean {
+  return a.x0 === b.x0 && a.y0 === b.y0 && a.x1 === b.x1 && a.y1 === b.y1;
+}
+
+/** Every square's mean difference stays under UNCHANGED_TILE_DIFFERENCE */
+function tilesLookTheSame(a: Float32Array, b: Float32Array): boolean {
+  for (let tile = 0; tile < 64; tile++) {
+    let difference = 0;
+    for (let pixel = tile * TILE_PIXELS; pixel < (tile + 1) * TILE_PIXELS; pixel++) difference += Math.abs(a[pixel] - b[pixel]);
+    if (difference / TILE_PIXELS >= UNCHANGED_TILE_DIFFERENCE) return false;
+  }
+  return true;
+}
+
 function hasOneKingEach(placement: string): boolean {
   const whiteKings = placement.split("K").length - 1;
   const blackKings = placement.split("k").length - 1;
@@ -124,8 +165,7 @@ function fullFrameBoxClassifier(frame: ScreenFrame, shrunkToFull: number, classi
   let fullGray: GrayImage | null = null;
   return async (corners) => {
     fullGray ??= rgbaToGray(frame.rgba, frame.width, frame.height);
-    const fullCorners = { x0: corners.x0 * shrunkToFull, y0: corners.y0 * shrunkToFull, x1: corners.x1 * shrunkToFull, y1: corners.y1 * shrunkToFull };
-    const tiles = extractTiles(fullGray, fullCorners);
+    const tiles = extractTiles(fullGray, scaleCorners(corners, shrunkToFull));
     const probabilities = await classify(tiles);
     return probsToPlacement(probabilities);
   };

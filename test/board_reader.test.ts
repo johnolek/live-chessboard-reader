@@ -1,5 +1,6 @@
 import { beforeAll, describe, expect, it } from "vitest";
-import { readBoard, rereadBoard, type TileClassifier } from "../src/core/board_reader";
+import { boardCrop, cornersInCrop } from "../src/core/board_crop";
+import { BoardRereader, readBoard, scaleCorners, shrinkScale, type ScreenFrame, type TileClassifier } from "../src/core/board_reader";
 import { loadScreen, loadTileClassifier } from "./support/screens";
 
 let classify: TileClassifier;
@@ -48,20 +49,69 @@ describe("readBoard", () => {
   });
 });
 
-describe("rereadBoard", () => {
-  it("reads a board again at the box found earlier", async () => {
-    const frame = loadScreen("italian-brown-cburnett");
-    const found = await readBoard(frame, classify);
+function cropFrame(frame: ScreenFrame, crop: { x: number; y: number; width: number; height: number }): ScreenFrame {
+  const rgba = new Uint8ClampedArray(crop.width * crop.height * 4);
+  for (let row = 0; row < crop.height; row++) {
+    const start = ((crop.y + row) * frame.width + crop.x) * 4;
+    rgba.set(frame.rgba.subarray(start, start + crop.width * 4), row * crop.width * 4);
+  }
+  return { rgba, width: crop.width, height: crop.height };
+}
 
-    const reread = await rereadBoard(frame, found!.corners, classify);
-    expect(reread?.placement).toBe(found?.placement);
-    expect(reread?.highlightedTiles).toEqual(found?.highlightedTiles);
+function countingClassifier(): { classify: TileClassifier; calls: () => number } {
+  let calls = 0;
+  return {
+    classify: async (tiles) => {
+      calls++;
+      return classify(tiles);
+    },
+    calls: () => calls,
+  };
+}
+
+describe("BoardRereader", () => {
+  it("reads a board from a crop around its box", async () => {
+    const frame = loadScreen("italian-brown-cburnett");
+    const found = (await readBoard(frame, classify))!;
+    const crop = boardCrop(found.corners, frame.width, frame.height);
+
+    const reread = await new BoardRereader().reread(cropFrame(frame, crop), cornersInCrop(found.corners, frame.width, frame.height, crop), classify);
+    expect(crop.width * crop.height).toBeLessThan(frame.width * frame.height);
+    expect(reread?.placement).toBe(found.placement);
+    expect(reread?.highlightedTiles).toEqual(found.highlightedTiles);
+  });
+
+  it("skips the tile model while the board looks the same", async () => {
+    const frame = loadScreen("italian-brown-cburnett");
+    const found = (await readBoard(frame, classify))!;
+    const rereader = new BoardRereader();
+    const counting = countingClassifier();
+
+    await rereader.reread(frame, found.corners, counting.classify);
+    await rereader.reread(frame, found.corners, counting.classify);
+    expect(counting.calls()).toBe(1);
+  });
+
+  it("runs the tile model again when a square changes", async () => {
+    const frame = loadScreen("italian-brown-cburnett");
+    const found = (await readBoard(frame, classify))!;
+    const rereader = new BoardRereader();
+    const counting = countingClassifier();
+    await rereader.reread(frame, found.corners, counting.classify);
+
+    const changed = { ...frame, rgba: new Uint8ClampedArray(frame.rgba) };
+    const box = scaleCorners(found.corners, 1 / shrinkScale(frame.width, frame.height));
+    const left = Math.round(box.x0) + 40;
+    const top = Math.round(box.y0) + 40;
+    for (let row = top; row < top + 60; row++) changed.rgba.fill(0, (row * frame.width + left) * 4, (row * frame.width + left + 60) * 4);
+    await rereader.reread(changed, found.corners, counting.classify);
+    expect(counting.calls()).toBe(2);
   });
 
   it("leaves out a box whose board is gone", async () => {
-    const found = await readBoard(loadScreen("italian-brown-cburnett"), classify);
+    const found = (await readBoard(loadScreen("italian-brown-cburnett"), classify))!;
 
-    const reread = await rereadBoard(loadScreen("no-board"), found!.corners, classify);
+    const reread = await new BoardRereader().reread(loadScreen("no-board"), found.corners, classify);
     expect(reread).toBeNull();
   });
 });
