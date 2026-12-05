@@ -99,9 +99,12 @@ function openWebPage(url: string): void {
   shell.openExternal(parsed.toString());
 }
 
-app.whenReady().then(() => {
+function start(): void {
   loadDevelopmentEnv();
   const panel = createPanel();
+  // The outline overlay is a window too. Closing only the panel would leave the app running unseen.
+  panel.on("closed", () => app.quit());
+  app.on("second-instance", () => panel.focus());
   shareDisplayUnderPanel(panel);
   watchDisplayChanges(panel);
   ipcMain.handle("capture-area", () => captureArea(panel));
@@ -112,7 +115,14 @@ app.whenReady().then(() => {
   handleRegionPicking(panel, () => panelDisplay(panel));
   handleOutlineOverlay(panel, () => panelDisplay(panel));
   globalShortcut.register(READ_NOW_SHORTCUT, () => panel.webContents.send("read-now"));
-});
+}
+
+// A second launch focuses the running panel instead of adding another overlay
+if (app.requestSingleInstanceLock()) {
+  app.whenReady().then(start);
+} else {
+  app.quit();
+}
 
 app.on("window-all-closed", () => app.quit());
 app.on("will-quit", () => globalShortcut.unregisterAll());
