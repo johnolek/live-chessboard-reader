@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { IconArrowsUpDown, IconBroadcast, IconCopy, IconExternalLink, IconEye, IconEyeOff } from "@tabler/icons-svelte-runes";
+  import { IconArrowsUpDown, IconBroadcast, IconCheck, IconCopy, IconExternalLink, IconEye, IconEyeOff } from "@tabler/icons-svelte-runes";
   import { fade } from "svelte/transition";
   import type { Square } from "chess.js";
   import type { TrackedBoard } from "../../core/board_tracker";
@@ -9,7 +9,7 @@
   import type { LichessFollower } from "./lichess_follower.svelte";
 
   const COPIED_SHOWN_MS = 1500;
-  const SHOW_PREVIEW_KEY = "showBoardPreview";
+  const SHOW_PREVIEW_KEY = "boardPreviewShown";
 
   let {
     board,
@@ -18,7 +18,7 @@
     onneedtoken,
   }: { board: TrackedBoard; follower: LichessFollower; hasLichessToken: boolean; onneedtoken: () => void } = $props();
   let copied = $state(false);
-  let showPreview = $state(localStorage.getItem(SHOW_PREVIEW_KEY) !== "false");
+  let showPreview = $state(localStorage.getItem(SHOW_PREVIEW_KEY) === "true");
   let flipped = $state(false);
   let turnChoice = $state<{ placement: string; turn: Side } | null>(null);
   // A picked turn holds only while the board shows the position it was picked for
@@ -68,22 +68,21 @@
     {/if}
   </div>
   {#if showPreview}
-    <div class="dims-off-screen">
+    <div class="preview-frame dims-off-screen">
       <BoardPreview fen={position.fen} orientation={position.orientation} {lastMove} />
     </div>
   {/if}
-  <code class="fen dims-off-screen">{position.fen}</code>
   <div class="actions">
-    <button type="button" onclick={copyFen}><IconCopy size={16} /> Copy FEN</button>
-    {#if copied}
-      <span class="copied" transition:fade={fadeInParams()}>Copied</span>
-    {/if}
-  </div>
-  <div class="actions">
-    <button type="button" onclick={() => (flipped = !flipped)}><IconArrowsUpDown size={16} /> Flip</button>
-    <button type="button" onclick={togglePreview}>
+    <button type="button" class="quiet" onclick={togglePreview}>
       {#if showPreview}<IconEyeOff size={16} /> Hide board{:else}<IconEye size={16} /> Show board{/if}
     </button>
+  </div>
+  <code class="fen dims-off-screen">{position.fen}</code>
+  <div class="actions">
+    <button type="button" class="copy" onclick={copyFen}>
+      {#if copied}<IconCheck size={16} /> Copied{:else}<IconCopy size={16} /> Copy FEN{/if}
+    </button>
+    <button type="button" onclick={() => (flipped = !flipped)}><IconArrowsUpDown size={16} /> Flip</button>
     <button type="button" onclick={switchTurn}>
       <span class="turn-dot" class:black={position.turn === "b"}></span>
       {position.turn === "w" ? "White to move" : "Black to move"}

@@ -27,7 +27,7 @@ export class LichessBroadcast {
   }
 
   async push(pgn: string): Promise<void> {
-    const token = lichessToken();
+    const token = await lichessToken();
     if (!token) throw new Error("No Lichess token");
 
     this.#round ??= await this.#createRound(token);

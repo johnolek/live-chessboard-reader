@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { IconBorderCorners, IconMaximize, IconPlayerPause, IconPlayerPlay, IconSettings } from "@tabler/icons-svelte-runes";
+  import { IconBorderCorners, IconPlayerPause, IconPlayerPlay, IconSettings, IconX } from "@tabler/icons-svelte-runes";
   import { onMount } from "svelte";
   import { fade } from "svelte/transition";
   import BoardCard from "./BoardCard.svelte";
@@ -47,9 +47,9 @@
       {/if}
       <button type="button" onclick={() => window.chessboardReader.selectRegion()}><IconBorderCorners size={16} /> Select region</button>
       {#if hasRegion}
-        <button type="button" onclick={() => window.chessboardReader.clearRegion()}><IconMaximize size={16} /> Whole screen</button>
+        <button type="button" class="icon-only" title="Whole screen" aria-label="Whole screen" onclick={() => window.chessboardReader.clearRegion()}><IconX size={16} /></button>
       {/if}
-      <button type="button" onclick={() => (view = "settings")}><IconSettings size={16} /> Settings</button>
+      <button type="button" class="icon-only settings-button" title="Settings" aria-label="Settings" onclick={() => (view = "settings")}><IconSettings size={16} /></button>
     </div>
     {#if reader.captureFailed}
       <p class="notice" transition:fade={fadeInParams()}>Allow screen recording for Live Chessboard Reader in System Settings</p>
@@ -64,3 +64,9 @@
     {/if}
   {/if}
 </main>
+
+<style>
+  .settings-button {
+    margin-left: auto;
+  }
+</style>

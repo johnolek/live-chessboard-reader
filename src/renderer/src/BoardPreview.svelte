@@ -9,7 +9,8 @@
   let board = $state<Api | null>(null);
 
   onMount(() => {
-    const api = Chessground(element, { viewOnly: true, coordinates: true });
+    // At preview size the coordinate letters spill outside the board
+    const api = Chessground(element, { viewOnly: true, coordinates: false });
     board = api;
     return () => api.destroy();
   });

@@ -15,21 +15,24 @@ interface StoredSettings {
 }
 
 /** The token saved in Settings, or "" */
-export function storedLichessToken(): string {
+export async function storedLichessToken(): Promise<string> {
   const encrypted = readSettings().lichessToken;
   if (!encrypted) return "";
 
-  return safeStorage.decryptString(Buffer.from(encrypted, "base64"));
+  const decrypted = await safeStorage.decryptStringAsync(Buffer.from(encrypted, "base64"));
+  return decrypted.result;
 }
 
 /** A development build falls back to LICHESS_BROADCAST_TOKEN from .env */
-export function lichessToken(): string {
-  return storedLichessToken() || process.env.LICHESS_BROADCAST_TOKEN || "";
+export async function lichessToken(): Promise<string> {
+  const stored = await storedLichessToken();
+  return stored || process.env.LICHESS_BROADCAST_TOKEN || "";
 }
 
-export function saveLichessToken(token: string): void {
+export async function saveLichessToken(token: string): Promise<void> {
+  const encrypted = token ? await safeStorage.encryptStringAsync(token) : null;
   const settings = readSettings();
-  settings.lichessToken = token ? safeStorage.encryptString(token).toString("base64") : undefined;
+  settings.lichessToken = encrypted?.toString("base64");
   writeSettings(settings);
 }
 

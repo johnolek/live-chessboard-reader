@@ -113,8 +113,21 @@ button:hover {
   background: var(--button-hover);
 }
 
-.copied {
+/* Holds its width while the label reads Copied */
+button.copy {
+  min-width: 108px;
+}
+
+button.quiet {
+  padding: 3px 8px;
+  border-color: transparent;
+  background: none;
   color: var(--muted);
+  font-size: 12px;
+}
+
+button.icon-only {
+  padding: 5px 7px;
 }
 
 .turn-dot {
@@ -127,6 +140,10 @@ button:hover {
 
 .turn-dot.black {
   background: #000000;
+}
+
+.preview-frame {
+  width: 200px;
 }
 
 .preview {

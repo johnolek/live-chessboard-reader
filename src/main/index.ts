@@ -75,7 +75,7 @@ function handleLichess(): void {
   ipcMain.handle("lichess:push", (_event, pgn: string) => broadcast.push(pgn));
   ipcMain.handle("lichess:round-url", () => broadcast.roundUrl);
   ipcMain.handle("settings:lichess-token", () => storedLichessToken());
-  ipcMain.handle("settings:has-lichess-token", () => lichessToken() !== "");
+  ipcMain.handle("settings:has-lichess-token", async () => (await lichessToken()) !== "");
   ipcMain.handle("settings:save-lichess-token", (_event, token: string) => saveLichessToken(token));
 }
 
