@@ -1,59 +1,39 @@
-import { GameRecord } from "../../core/game_record";
+import { positionPgn } from "../../core/position_pgn";
 
 const GAME_NAME = "Board";
-// A misread or a flipped orientation is gone within a read or two. A cut in the video lasts.
-const RESTART_AFTER_MS = 2000;
+// A Lichess tab on screen can lag a few positions behind
+const MIRROR_MEMORY = 10;
 
-/** Sends the panel's board to its Lichess broadcast round as the round's one game */
+/**
+ * Keeps the broadcast round's one game showing the position on screen.
+ * Each update replaces the game's starting position, which Lichess does in place for a game with no moves.
+ */
 export class LichessFollower {
   following = $state(false);
   pushFailed = $state(false);
   roundUrl = $state<string | null>(null);
-  /** Placements of the game sent so far, used to hide a board that mirrors it */
+  /** Recently sent placements, used to hide a board that mirrors them */
   sentPlacements = $state<string[]>([]);
-  #game: GameRecord | null = null;
-  #boardId: number | null = null;
+  #fen: string | null = null;
   #pushing = false;
   #pushAgain = false;
-  #lastPushedPgn = "";
-  #pushedStartFen: string | null = null;
-  #pushedMoves = false;
-  #restartTimer: ReturnType<typeof setTimeout> | undefined;
-  /** The latest position the game cannot continue to, while a restart waits */
-  #restartFen: string | null = null;
+  #lastPushedFen: string | null = null;
 
-  follow(boardId: number, fen: string): void {
+  follow(fen: string): void {
     this.following = true;
-    this.#startGame(boardId, fen);
-    this.#push();
+    this.record(fen);
   }
 
   unfollow(): void {
-    this.#cancelRestart();
     this.following = false;
-    this.#game = null;
-    this.#boardId = null;
+    this.#fen = null;
     this.sentPlacements = [];
   }
 
-  /**
-   * A board that replaced the followed one starts a new game. Positions the game cannot continue to
-   * start one only once they have kept coming for RESTART_AFTER_MS, from the latest of them.
-   */
-  record(boardId: number, fen: string): void {
+  record(fen: string): void {
     if (!this.following) return;
 
-    const game = this.#game;
-    if (boardId !== this.#boardId || !game) {
-      this.#cancelRestart();
-      this.#startGame(boardId, fen);
-    } else if (game.canRecord(fen)) {
-      this.#cancelRestart();
-      game.record(fen);
-    } else {
-      this.#restartLater(fen);
-      return;
-    }
+    this.#fen = fen;
     this.#push();
   }
 
@@ -61,57 +41,22 @@ export class LichessFollower {
     return this.following && this.sentPlacements.includes(placement);
   }
 
-  #restartLater(fen: string): void {
-    const waiting = this.#restartFen !== null;
-    this.#restartFen = fen;
-    if (waiting) return;
-
-    this.#restartTimer = setTimeout(() => this.#restart(), RESTART_AFTER_MS);
-  }
-
-  #restart(): void {
-    const fen = this.#restartFen;
-    const boardId = this.#boardId;
-    this.#restartFen = null;
-    if (fen === null || boardId === null) return;
-
-    this.#startGame(boardId, fen);
-    this.#push();
-  }
-
-  #cancelRestart(): void {
-    clearTimeout(this.#restartTimer);
-    this.#restartFen = null;
-  }
-
-  #startGame(boardId: number, fen: string): void {
-    this.#boardId = boardId;
-    this.#game = new GameRecord(fen);
-  }
-
   /** One push at a time. A change made during a push is sent right after it. */
   async #push(): Promise<void> {
-    const game = this.#game;
-    if (!game) return;
+    const fen = this.#fen;
+    if (!fen) return;
 
-    this.sentPlacements = game.placements();
+    this.#rememberSent(fen);
     if (this.#pushing) {
       this.#pushAgain = true;
       return;
     }
+    if (fen === this.#lastPushedFen) return;
 
-    const pgn = game.pgn(GAME_NAME);
-    if (pgn === this.#lastPushedPgn) return;
-
-    const startFen = game.startFen();
-    // Lichess replaces the starting position of a game with no moves by itself
-    const resetFirst = this.#pushedMoves && startFen !== this.#pushedStartFen;
     this.#pushing = true;
     try {
-      await window.chessboardReader.pushToLichess(pgn, resetFirst);
-      this.#lastPushedPgn = pgn;
-      this.#pushedStartFen = startFen;
-      this.#pushedMoves = game.moveCount() > 0;
+      await window.chessboardReader.pushToLichess(positionPgn(fen, GAME_NAME));
+      this.#lastPushedFen = fen;
       this.pushFailed = false;
       this.roundUrl = await window.chessboardReader.lichessRoundUrl();
     } catch {
@@ -124,5 +69,11 @@ export class LichessFollower {
 
     this.#pushAgain = false;
     await this.#push();
+  }
+
+  #rememberSent(fen: string): void {
+    const placement = fen.split(" ")[0];
+    const others = this.sentPlacements.filter((sent) => sent !== placement);
+    this.sentPlacements = [...others, placement].slice(-MIRROR_MEMORY);
   }
 }

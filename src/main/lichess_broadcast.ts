@@ -26,19 +26,11 @@ export class LichessBroadcast {
     return this.#round?.url ?? null;
   }
 
-  /**
-   * @param resetFirst true to empty the round first, for a game that starts from another position
-   *   than the moves already sent. A reset reloads the round's page for anyone watching it.
-   */
-  async push(pgn: string, resetFirst: boolean): Promise<void> {
+  async push(pgn: string): Promise<void> {
     const token = lichessToken();
     if (!token) throw new Error("No Lichess token");
 
-    if (!this.#round) {
-      this.#round = await this.#createRound(token);
-    } else if (resetFirst) {
-      await post(token, `/api/broadcast/round/${this.#round.id}/reset`, "");
-    }
+    this.#round ??= await this.#createRound(token);
     await post(token, `/api/broadcast/round/${this.#round.id}/push`, pgn);
   }
 

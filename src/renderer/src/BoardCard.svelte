@@ -28,7 +28,7 @@
   let following = $derived(follower.following);
 
   $effect(() => {
-    if (following) follower.record(board.id, position.fen);
+    if (following) follower.record(position.fen);
   });
 
   async function copyFen(): Promise<void> {
@@ -41,7 +41,7 @@
     if (following) {
       follower.unfollow();
     } else if (hasLichessToken) {
-      follower.follow(board.id, position.fen);
+      follower.follow(position.fen);
     } else {
       onneedtoken();
     }

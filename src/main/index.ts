@@ -72,7 +72,7 @@ function watchDisplayChanges(panel: BrowserWindow): void {
 
 function handleLichess(): void {
   const broadcast = new LichessBroadcast();
-  ipcMain.handle("lichess:push", (_event, pgn: string, resetFirst: boolean) => broadcast.push(pgn, resetFirst));
+  ipcMain.handle("lichess:push", (_event, pgn: string) => broadcast.push(pgn));
   ipcMain.handle("lichess:round-url", () => broadcast.roundUrl);
   ipcMain.handle("settings:lichess-token", () => storedLichessToken());
   ipcMain.handle("settings:has-lichess-token", () => lichessToken() !== "");
