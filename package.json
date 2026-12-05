@@ -5,7 +5,7 @@
   "type": "module",
   "description": "Reads chessboards on screen and shows their FEN in a floating panel",
   "dependencies": {
-    "@chess-hair/frontend-stuff": "github:Chess-Hair/frontend-stuff#0.23.0",
+    "@lichess-org/chessground": "^10.5.0",
     "@scoriiu/fenshot": "^0.1.6",
     "chess.js": "^1.4.0",
     "onnxruntime-web": "^1.31.1"
@@ -28,9 +28,8 @@
   },
   "main": "out/main/index.js",
   "scripts": {
-    "assets": "chess-hair-copy-assets src/renderer/public",
-    "dev": "npm run assets && electron-vite dev",
-    "build": "npm run assets && electron-vite build",
+    "dev": "electron-vite dev",
+    "build": "electron-vite build",
     "start": "npm run build && open -n -a \"$PWD/node_modules/electron/dist/Electron.app\" --args \"$PWD\"",
     "test": "vitest run",
     "check": "svelte-check --tsconfig ./tsconfig.json",

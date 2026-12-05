@@ -1,10 +1,10 @@
 <script lang="ts">
-  import { Chessboard } from "@chess-hair/frontend-stuff";
   import { IconArrowsUpDown, IconCopy } from "@tabler/icons-svelte-runes";
   import { fade } from "svelte/transition";
   import type { Square } from "chess.js";
   import type { TrackedBoard } from "../../core/board_tracker";
   import { describePosition, type Side } from "../../core/position";
+  import BoardPreview from "./BoardPreview.svelte";
   import { fadeInParams } from "./fade_in";
 
   const COPIED_SHOWN_MS = 1500;
@@ -31,9 +31,7 @@
 </script>
 
 <section class="board-card">
-  <div class="preview">
-    <Chessboard mode="viewOnly" fen={position.fen} orientation={position.orientation} {lastMove} showSettings={false} />
-  </div>
+  <BoardPreview fen={position.fen} orientation={position.orientation} {lastMove} />
   <code class="fen">{position.fen}</code>
   {#if !board.read.reliable}
     <p class="warning" transition:fade={fadeInParams()}>Check this position</p>

@@ -104,4 +104,5 @@ button:hover {
 
 .preview {
   width: 100%;
+  aspect-ratio: 1;
 }

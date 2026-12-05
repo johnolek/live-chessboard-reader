@@ -1,15 +1,9 @@
 import { join } from "node:path";
-import { pathToFileURL } from "node:url";
-import { app, BrowserWindow, clipboard, desktopCapturer, globalShortcut, ipcMain, net, protocol, screen, session, type DesktopCapturerSource, type Display } from "electron";
+import { app, BrowserWindow, clipboard, desktopCapturer, globalShortcut, ipcMain, screen, session, type DesktopCapturerSource, type Display } from "electron";
 import type { CaptureArea } from "../preload";
 
 const READ_NOW_SHORTCUT = "CommandOrControl+Alt+F";
 const RENDERER_DIRECTORY = join(import.meta.dirname, "../renderer");
-const RENDERER_SCHEME = "app";
-
-// The board preview loads pieces and board images from absolute paths like /piece/merida/wK.svg
-// Those resolve against a standard scheme but not against file://
-protocol.registerSchemesAsPrivileged([{ scheme: RENDERER_SCHEME, privileges: { standard: true, secure: true, supportFetchAPI: true } }]);
 
 const PANEL_WIDTH = 380;
 const PANEL_HEIGHT = 560;
@@ -35,7 +29,7 @@ function createPanel(): BrowserWindow {
   if (process.env.ELECTRON_RENDERER_URL) {
     panel.loadURL(process.env.ELECTRON_RENDERER_URL);
   } else {
-    panel.loadURL(`${RENDERER_SCHEME}://renderer/index.html`);
+    panel.loadFile(join(RENDERER_DIRECTORY, "index.html"));
   }
   return panel;
 }
@@ -78,16 +72,7 @@ function watchDisplayChanges(panel: BrowserWindow): void {
   });
 }
 
-function serveRenderer(): void {
-  protocol.handle(RENDERER_SCHEME, (request) => {
-    const url = new URL(request.url);
-    const path = join(RENDERER_DIRECTORY, decodeURIComponent(url.pathname));
-    return net.fetch(pathToFileURL(path).toString());
-  });
-}
-
 app.whenReady().then(() => {
-  serveRenderer();
   const panel = createPanel();
   shareDisplayUnderPanel(panel);
   watchDisplayChanges(panel);
