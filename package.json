@@ -1,0 +1,39 @@
+{
+  "name": "live-chessboard-reader",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Reads chessboards on screen and shows their FEN in a floating panel",
+  "dependencies": {
+    "@chess-hair/frontend-stuff": "github:Chess-Hair/frontend-stuff#0.23.0",
+    "@scoriiu/fenshot": "^0.1.6",
+    "chess.js": "^1.4.0",
+    "onnxruntime-web": "^1.31.1"
+  },
+  "devDependencies": {
+    "@sveltejs/vite-plugin-svelte": "^7.3.3",
+    "@tabler/icons-svelte-runes": "^3.55.0",
+    "@types/node": "^26.6.11",
+    "@types/pngjs": "^6.0.5",
+    "electron": "^45.6.1",
+    "electron-vite": "^6.0.0",
+    "onnxruntime-node": "^1.31.1",
+    "pngjs": "^7.0.0",
+    "svelte": "^5.60.2",
+    "svelte-check": "^4.7.9",
+    "tsx": "^4.23.15",
+    "typescript": "^5.9.3",
+    "vite": "^8.4.1",
+    "vitest": "^5.1.2"
+  },
+  "main": "out/main/index.js",
+  "scripts": {
+    "assets": "chess-hair-copy-assets src/renderer/public",
+    "dev": "npm run assets && electron-vite dev",
+    "build": "npm run assets && electron-vite build",
+    "start": "npm run build && open -n -a \"$PWD/node_modules/electron/dist/Electron.app\" --args \"$PWD\"",
+    "test": "vitest run",
+    "check": "svelte-check --tsconfig ./tsconfig.json",
+    "render-fixtures": "tsx scripts/render-fixtures.ts"
+  }
+}

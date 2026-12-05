@@ -1,0 +1,107 @@
+:root {
+  color-scheme: light dark;
+  --background: #f6f6f4;
+  --text: #1d1d1f;
+  --muted: #6b6b70;
+  --card: #ffffff;
+  --border: #dcdcd8;
+  --button: #ececea;
+  --button-hover: #e0e0dd;
+  --warning: #a35a00;
+  font: 14px/1.4 system-ui, sans-serif;
+  background: var(--background);
+  color: var(--text);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --background: #1e1f22;
+    --text: #e8e8ea;
+    --muted: #9a9aa0;
+    --card: #2a2b2f;
+    --border: #3a3b40;
+    --button: #35363b;
+    --button-hover: #414248;
+    --warning: #f0a040;
+  }
+}
+
+body {
+  margin: 0;
+}
+
+main {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 12px;
+}
+
+.notice {
+  margin: 0;
+  color: var(--muted);
+}
+
+.board-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--card);
+}
+
+.fen {
+  font: 12px/1.4 ui-monospace, monospace;
+  word-break: break-all;
+  user-select: all;
+}
+
+.warning {
+  margin: 0;
+  color: var(--warning);
+}
+
+.actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 10px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--button);
+  color: var(--text);
+  font: inherit;
+  cursor: pointer;
+}
+
+button:hover {
+  background: var(--button-hover);
+}
+
+.copied {
+  color: var(--muted);
+}
+
+.turn-dot {
+  width: 10px;
+  height: 10px;
+  border: 1px solid var(--muted);
+  border-radius: 50%;
+  background: #ffffff;
+}
+
+.turn-dot.black {
+  background: #000000;
+}
+
+.preview {
+  width: 100%;
+}
