@@ -27,16 +27,16 @@ export class LichessBroadcast {
   }
 
   /**
-   * @param startsNewGame true when the game's starting position changed since the last push.
-   *   Lichess only replaces a game's starting position while it has no moves. The round is reset first.
+   * @param resetFirst true to empty the round first, for a game that starts from another position
+   *   than the moves already sent. A reset reloads the round's page for anyone watching it.
    */
-  async push(pgn: string, startsNewGame: boolean): Promise<void> {
+  async push(pgn: string, resetFirst: boolean): Promise<void> {
     const token = lichessToken();
     if (!token) throw new Error("No Lichess token");
 
     if (!this.#round) {
       this.#round = await this.#createRound(token);
-    } else if (startsNewGame) {
+    } else if (resetFirst) {
       await post(token, `/api/broadcast/round/${this.#round.id}/reset`, "");
     }
     await post(token, `/api/broadcast/round/${this.#round.id}/push`, pgn);

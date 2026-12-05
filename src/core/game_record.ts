@@ -1,4 +1,4 @@
-import type { Chess } from "chess.js";
+import type { Chess, Move } from "chess.js";
 import { loadChess } from "./load_chess";
 
 /** The game one board has shown since following started, built from the positions it went through */
@@ -9,19 +9,30 @@ export class GameRecord {
     this.#chess = loadChess(fen);
   }
 
-  /**
-   * A legal move is added; a position the game already passed through cuts the game back to it;
-   * anything else starts the game over from this position.
-   */
+  /** Whether a position continues this game: one it passed through, or one legal move on */
+  canRecord(fen: string): boolean {
+    const placement = placementOf(fen);
+    if (this.placements().includes(placement)) return true;
+    if (moveTo(this.#chess, placement)) return true;
+
+    return this.#withOtherSideStarting(placement) !== null;
+  }
+
+  /** A legal move is added and a position the game passed through cuts it back; any other position is ignored */
   record(fen: string): void {
     const placement = placementOf(fen);
-    if (placement === placementOf(this.#chess.fen())) return;
-
     if (this.#rewindTo(placement)) return;
-    if (this.#playMoveTo(placement)) return;
-    if (this.#playMoveWithOtherSideStarting(placement)) return;
 
-    this.#chess = loadChess(fen);
+    const move = moveTo(this.#chess, placement);
+    if (move) {
+      this.#chess.move(move);
+      return;
+    }
+    this.#chess = this.#withOtherSideStarting(placement) ?? this.#chess;
+  }
+
+  moveCount(): number {
+    return this.#chess.history().length;
   }
 
   /** Placements of every position in the game, the start included */
@@ -56,29 +67,27 @@ export class GameRecord {
     return true;
   }
 
-  #playMoveTo(placement: string): boolean {
-    const move = this.#chess.moves({ verbose: true }).find((candidate) => placementOf(candidate.after) === placement);
-    if (!move) return false;
-
-    this.#chess.move(move);
-    return true;
-  }
-
-  /** The turn read off the first screen can be wrong. It is only fixed while no move has been played. */
-  #playMoveWithOtherSideStarting(placement: string): boolean {
-    if (this.#chess.history().length > 0) return false;
+  /**
+   * The turn read off the first screen can be wrong. It is only fixed while no move has been played.
+   * @returns the game started with the other side to move and the move to this placement played, or null
+   */
+  #withOtherSideStarting(placement: string): Chess | null {
+    if (this.moveCount() > 0) return null;
 
     const fields = this.#chess.fen().split(" ");
     fields[1] = fields[1] === "w" ? "b" : "w";
     fields[3] = "-";
     const otherSideStarting = loadChess(fields.join(" "));
-    const move = otherSideStarting.moves({ verbose: true }).find((candidate) => placementOf(candidate.after) === placement);
-    if (!move) return false;
+    const move = moveTo(otherSideStarting, placement);
+    if (!move) return null;
 
     otherSideStarting.move(move);
-    this.#chess = otherSideStarting;
-    return true;
+    return otherSideStarting;
   }
+}
+
+function moveTo(chess: Chess, placement: string): Move | undefined {
+  return chess.moves({ verbose: true }).find((candidate) => placementOf(candidate.after) === placement);
 }
 
 function placementOf(fen: string): string {

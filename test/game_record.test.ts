@@ -25,13 +25,21 @@ describe("GameRecord", () => {
     expect(game.pgn("Board 1")).toContain("1. e4 *");
   });
 
-  it("starts over from a position no move reaches", () => {
+  it("ignores a position no move reaches", () => {
     const game = new GameRecord(START);
     game.record(AFTER_E4);
 
+    expect(game.canRecord(ENDGAME)).toBe(false);
     game.record(ENDGAME);
-    expect(game.placements()).toEqual(["8/5k2/8/8/8/8/2K5/8"]);
-    expect(game.pgn("Board 1")).toContain('[FEN "8/5k2/8/8/8/8/2K5/8 w - - 0 1"]');
+    expect(game.pgn("Board 1")).toContain("1. e4 *");
+  });
+
+  it("can record a legal move and a position it passed through", () => {
+    const game = new GameRecord(START);
+    game.record(AFTER_E4);
+
+    expect(game.canRecord(AFTER_E5)).toBe(true);
+    expect(game.canRecord(START)).toBe(true);
   });
 
   it("fixes a wrong side to move when the first move shows it", () => {
