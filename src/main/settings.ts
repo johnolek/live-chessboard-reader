@@ -1,6 +1,6 @@
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { app, safeStorage, type Rectangle } from "electron";
+import { app, type Rectangle } from "electron";
 
 /** A part of one display, in that display's points with its top left at 0, 0 */
 export interface ScreenRegion extends Rectangle {
@@ -8,32 +8,26 @@ export interface ScreenRegion extends Rectangle {
 }
 
 interface StoredSettings {
-  /** safeStorage-encrypted, base64 */
-  lichessToken?: string;
+  // Plain text. Encrypting it made macOS ask for keychain access.
+  lichessApiToken?: string;
   lichessTourId?: string;
   region?: ScreenRegion;
   positionFolder?: string;
 }
 
 /** The token saved in Settings, or "" */
-export async function storedLichessToken(): Promise<string> {
-  const encrypted = readSettings().lichessToken;
-  if (!encrypted) return "";
-
-  const decrypted = await safeStorage.decryptStringAsync(Buffer.from(encrypted, "base64"));
-  return decrypted.result;
+export function storedLichessToken(): string {
+  return readSettings().lichessApiToken ?? "";
 }
 
 /** A development build falls back to LICHESS_BROADCAST_TOKEN from .env */
-export async function lichessToken(): Promise<string> {
-  const stored = await storedLichessToken();
-  return stored || process.env.LICHESS_BROADCAST_TOKEN || "";
+export function lichessToken(): string {
+  return storedLichessToken() || process.env.LICHESS_BROADCAST_TOKEN || "";
 }
 
-export async function saveLichessToken(token: string): Promise<void> {
-  const encrypted = token ? await safeStorage.encryptStringAsync(token) : null;
+export function saveLichessToken(token: string): void {
   const settings = readSettings();
-  settings.lichessToken = encrypted?.toString("base64");
+  settings.lichessApiToken = token || undefined;
   writeSettings(settings);
 }
 
@@ -88,5 +82,6 @@ function readSettings(): StoredSettings {
 }
 
 function writeSettings(settings: StoredSettings): void {
-  writeFileSync(settingsPath(), `${JSON.stringify(settings, null, 2)}\n`);
+  // The file holds the Lichess token
+  writeFileSync(settingsPath(), `${JSON.stringify(settings, null, 2)}\n`, { mode: 0o600 });
 }
