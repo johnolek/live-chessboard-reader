@@ -1,62 +1,75 @@
 import { GameRecord } from "../../core/game_record";
 
-/** Sends the followed boards' games to the panel's Lichess broadcast round */
+const GAME_NAME = "Board";
+
+/** Sends the panel's board to its Lichess broadcast round as the round's one game */
 export class LichessFollower {
-  followedIds = $state<number[]>([]);
+  following = $state(false);
   pushFailed = $state(false);
   roundUrl = $state<string | null>(null);
-  /** Placements sent so far, used to hide boards that mirror a followed game */
+  /** Placements of the game sent so far, used to hide a board that mirrors it */
   sentPlacements = $state<string[]>([]);
-  #games = new Map<number, GameRecord>();
+  #game: GameRecord | null = null;
+  #boardId: number | null = null;
   #pushing = false;
   #pushAgain = false;
   #lastPushedPgn = "";
-
-  isFollowing(boardId: number): boolean {
-    return this.followedIds.includes(boardId);
-  }
+  #pushedStartFen: string | null = null;
 
   follow(boardId: number, fen: string): void {
-    this.#games.set(boardId, new GameRecord(fen));
-    this.followedIds = [...this.followedIds, boardId];
+    this.following = true;
+    this.#startGame(boardId, fen);
     this.#push();
   }
 
-  unfollow(boardId: number): void {
-    this.#games.delete(boardId);
-    this.followedIds = this.followedIds.filter((id) => id !== boardId);
-    this.#push();
+  unfollow(): void {
+    this.following = false;
+    this.#game = null;
+    this.#boardId = null;
+    this.sentPlacements = [];
   }
 
+  /** A board that replaced the followed one starts a new game */
   record(boardId: number, fen: string): void {
-    const game = this.#games.get(boardId);
-    if (!game) return;
+    if (!this.following) return;
 
-    game.record(fen);
+    if (boardId === this.#boardId) {
+      this.#game?.record(fen);
+    } else {
+      this.#startGame(boardId, fen);
+    }
     this.#push();
   }
 
-  forgetBoardsExcept(boardIds: number[]): void {
-    for (const boardId of this.followedIds) {
-      if (!boardIds.includes(boardId)) this.unfollow(boardId);
-    }
+  isMirror(placement: string): boolean {
+    return this.following && this.sentPlacements.includes(placement);
+  }
+
+  #startGame(boardId: number, fen: string): void {
+    this.#boardId = boardId;
+    this.#game = new GameRecord(fen);
   }
 
   /** One push at a time. A change made during a push is sent right after it. */
   async #push(): Promise<void> {
-    this.sentPlacements = [...this.#games.values()].flatMap((game) => game.placements());
+    const game = this.#game;
+    if (!game) return;
+
+    this.sentPlacements = game.placements();
     if (this.#pushing) {
       this.#pushAgain = true;
       return;
     }
 
-    const pgn = this.#pgn();
-    if (pgn === "" || pgn === this.#lastPushedPgn) return;
+    const pgn = game.pgn(GAME_NAME);
+    if (pgn === this.#lastPushedPgn) return;
 
+    const startFen = game.startFen();
     this.#pushing = true;
     try {
-      await window.chessboardReader.pushToLichess(pgn);
+      await window.chessboardReader.pushToLichess(pgn, startFen !== this.#pushedStartFen);
       this.#lastPushedPgn = pgn;
+      this.#pushedStartFen = startFen;
       this.pushFailed = false;
       this.roundUrl = await window.chessboardReader.lichessRoundUrl();
     } catch {
@@ -69,10 +82,5 @@ export class LichessFollower {
 
     this.#pushAgain = false;
     await this.#push();
-  }
-
-  #pgn(): string {
-    const games = [...this.#games.entries()].map(([boardId, game]) => game.pgn(`Board ${boardId}`));
-    return games.join("\n\n");
   }
 }

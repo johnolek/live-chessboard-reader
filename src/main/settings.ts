@@ -1,11 +1,17 @@
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { app, safeStorage } from "electron";
+import { app, safeStorage, type Rectangle } from "electron";
+
+/** A part of one display, in that display's points with its top left at 0, 0 */
+export interface ScreenRegion extends Rectangle {
+  displayId: number;
+}
 
 interface StoredSettings {
   /** safeStorage-encrypted, base64 */
   lichessToken?: string;
   lichessTourId?: string;
+  region?: ScreenRegion;
 }
 
 /** The token saved in Settings, or "" */
@@ -34,6 +40,17 @@ export function lichessTourId(): string | undefined {
 export function saveLichessTourId(tourId: string): void {
   const settings = readSettings();
   settings.lichessTourId = tourId;
+  writeSettings(settings);
+}
+
+export function screenRegion(): ScreenRegion | undefined {
+  return readSettings().region;
+}
+
+/** @param region undefined to read the whole screen */
+export function saveScreenRegion(region: ScreenRegion | undefined): void {
+  const settings = readSettings();
+  settings.region = region;
   writeSettings(settings);
 }
 

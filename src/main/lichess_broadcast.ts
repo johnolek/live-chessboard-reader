@@ -18,7 +18,7 @@ class LichessError extends Error {
   }
 }
 
-/** One private broadcast per Lichess account, and one round per app session */
+/** One private broadcast per Lichess account, and one round per app session holding a single game */
 export class LichessBroadcast {
   #round: BroadcastRound | null = null;
 
@@ -26,12 +26,19 @@ export class LichessBroadcast {
     return this.#round?.url ?? null;
   }
 
-  /** @param pgn every followed game. Lichess updates the round's games from it. */
-  async push(pgn: string): Promise<void> {
+  /**
+   * @param startsNewGame true when the game's starting position changed since the last push.
+   *   Lichess only replaces a game's starting position while it has no moves. The round is reset first.
+   */
+  async push(pgn: string, startsNewGame: boolean): Promise<void> {
     const token = lichessToken();
     if (!token) throw new Error("No Lichess token");
 
-    this.#round ??= await this.#createRound(token);
+    if (!this.#round) {
+      this.#round = await this.#createRound(token);
+    } else if (startsNewGame) {
+      await post(token, `/api/broadcast/round/${this.#round.id}/reset`, "");
+    }
     await post(token, `/api/broadcast/round/${this.#round.id}/push`, pgn);
   }
 

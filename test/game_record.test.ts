@@ -49,4 +49,11 @@ describe("GameRecord", () => {
     expect(game.pgn("Board 2")).toContain('[White "Board 2"]');
     expect(game.pgn("Board 2")).toContain('[Black "Board 2"]');
   });
+
+  it("keeps the position it started from as moves are added", () => {
+    const game = new GameRecord(START);
+    game.record(AFTER_E4);
+
+    expect(game.startFen()).toBe(START);
+  });
 });

@@ -13,6 +13,11 @@ export default defineConfig({
   },
   renderer: {
     plugins: [svelte()],
+    build: {
+      rollupOptions: {
+        input: { index: "src/renderer/index.html", region: "src/renderer/region.html" },
+      },
+    },
     server: { port: 3510, strictPort: true },
   },
 });

@@ -32,10 +32,12 @@ export class ScreenCapture {
     const width = video.videoWidth;
     const height = video.videoHeight;
     const context = this.#context(width, height);
+    const pixelsPerPoint = width / area.display.width;
     context.drawImage(video, 0, 0);
-    paintOverPanel(context, area, width / area.display.width);
-    const image = context.getImageData(0, 0, width, height);
-    return { rgba: image.data, width, height };
+    paintOverPanel(context, area, pixelsPerPoint);
+    const crop = cropRectangle(area, pixelsPerPoint, width, height);
+    const image = context.getImageData(crop.x, crop.y, crop.width, crop.height);
+    return { rgba: image.data, width: crop.width, height: crop.height };
   }
 
   #context(width: number, height: number): OffscreenCanvasRenderingContext2D {
@@ -44,6 +46,17 @@ export class ScreenCapture {
     }
     return this.#canvas.getContext("2d", { willReadFrequently: true })!;
   }
+}
+
+/** The region in frame pixels, kept inside the frame, or the whole frame without one */
+function cropRectangle(area: CaptureArea, pixelsPerPoint: number, frameWidth: number, frameHeight: number) {
+  if (!area.region) return { x: 0, y: 0, width: frameWidth, height: frameHeight };
+
+  const x = Math.max(0, Math.round(area.region.x * pixelsPerPoint));
+  const y = Math.max(0, Math.round(area.region.y * pixelsPerPoint));
+  const width = Math.min(frameWidth - x, Math.round(area.region.width * pixelsPerPoint));
+  const height = Math.min(frameHeight - y, Math.round(area.region.height * pixelsPerPoint));
+  return { x, y, width, height };
 }
 
 function paintOverPanel(context: OffscreenCanvasRenderingContext2D, area: CaptureArea, pixelsPerPoint: number): void {

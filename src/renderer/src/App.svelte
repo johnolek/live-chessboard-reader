@@ -1,45 +1,36 @@
 <script lang="ts">
-  import { resolveOrientation } from "@scoriiu/fenshot";
-  import { IconPlayerPause, IconPlayerPlay, IconSettings } from "@tabler/icons-svelte-runes";
-  import { onMount, untrack } from "svelte";
+  import { IconBorderCorners, IconMaximize, IconPlayerPause, IconPlayerPlay, IconSettings } from "@tabler/icons-svelte-runes";
+  import { onMount } from "svelte";
   import { fade } from "svelte/transition";
-  import type { TrackedBoard } from "../../core/board_tracker";
   import BoardCard from "./BoardCard.svelte";
   import { fadeInParams } from "./fade_in";
   import { LichessFollower } from "./lichess_follower.svelte";
   import { ScreenReader } from "./screen_reader.svelte";
   import SettingsView from "./SettingsView.svelte";
 
-  const reader = new ScreenReader();
   const follower = new LichessFollower();
-  let view = $state<"boards" | "settings">("boards");
+  const reader = new ScreenReader((placement) => follower.isMirror(placement));
+  let view = $state<"board" | "settings">("board");
   let hasLichessToken = $state(false);
-  let shownBoards = $derived(reader.boards.filter((board) => !isMirror(board)));
+  let hasRegion = $state(false);
 
   onMount(() => {
     reader.start();
     checkLichessToken();
+    checkRegion();
+    window.chessboardReader.onRegionChanged(() => checkRegion());
   });
-
-  $effect(() => {
-    const boardIds = reader.boards.map((board) => board.id);
-    untrack(() => follower.forgetBoardsExcept(boardIds));
-  });
-
-  /** A Lichess tab showing a followed game on the same screen */
-  function isMirror(board: TrackedBoard): boolean {
-    if (follower.isFollowing(board.id)) return false;
-
-    const placement = resolveOrientation(board.read.placement).placement;
-    return follower.sentPlacements.includes(placement);
-  }
 
   async function checkLichessToken(): Promise<void> {
     hasLichessToken = await window.chessboardReader.hasLichessToken();
   }
 
+  async function checkRegion(): Promise<void> {
+    hasRegion = await window.chessboardReader.hasRegion();
+  }
+
   function closeSettings(): void {
-    view = "boards";
+    view = "board";
     checkLichessToken();
   }
 </script>
@@ -54,20 +45,22 @@
       {:else}
         <button type="button" onclick={() => reader.pause()}><IconPlayerPause size={16} /> Pause</button>
       {/if}
+      <button type="button" onclick={() => window.chessboardReader.selectRegion()}><IconBorderCorners size={16} /> Select region</button>
+      {#if hasRegion}
+        <button type="button" onclick={() => window.chessboardReader.clearRegion()}><IconMaximize size={16} /> Whole screen</button>
+      {/if}
       <button type="button" onclick={() => (view = "settings")}><IconSettings size={16} /> Settings</button>
     </div>
     {#if reader.captureFailed}
       <p class="notice" transition:fade={fadeInParams()}>Allow screen recording for Live Chessboard Reader in System Settings</p>
-    {:else}
-      {#each shownBoards as board (board.id)}
-        <div transition:fade={fadeInParams()}>
-          <BoardCard {board} {follower} {hasLichessToken} onneedtoken={() => (view = "settings")} />
+    {:else if reader.board}
+      {#key reader.board.id}
+        <div in:fade={fadeInParams()}>
+          <BoardCard board={reader.board} {follower} {hasLichessToken} onneedtoken={() => (view = "settings")} />
         </div>
-      {:else}
-        {#if reader.hasRead}
-          <p class="notice" transition:fade={fadeInParams()}>No board on screen</p>
-        {/if}
-      {/each}
+      {/key}
+    {:else if reader.hasRead}
+      <p class="notice" transition:fade={fadeInParams()}>No board on screen</p>
     {/if}
   {/if}
 </main>

@@ -11,7 +11,7 @@ export interface ScreenFrame {
 export type TileClassifier = (tiles: Float32Array) => Promise<Float32Array>;
 
 export interface BoardRead {
-  /** Board box in the shrunk frame `readBoards` looked at */
+  /** Board box in the shrunk frame `readBoard` looked at */
   corners: BoardCorners;
   /** FEN piece placement read with the image's bottom as White's side */
   placement: string;
@@ -33,47 +33,38 @@ interface BoardScan {
 
 // fenshot's own recognize() shrinks screenshots to this size before it looks for a board
 const MAX_FRAME_DIMENSION = 1600;
-const MAX_BOARDS = 3;
-// fenshot's own masking value: flat mid-grey leaves no gradients to find
-const MASK_GRAY = 128;
 // Measured on the test screens: boxes on a board scored 0.86 to 0.99, boxes half a square
 // or more off a board, or on a screen with no board, 0.21 or less
 const MIN_REREAD_BOARDNESS = 0.5;
 
-/** No board is read twice: each one found is greyed out before the next search */
-export async function readBoards(frame: ScreenFrame, classify: TileClassifier): Promise<BoardRead[]> {
-  const shrunk = shrinkFrame(frame);
-  const classifyBox = fullFrameBoxClassifier(frame, frame.width / shrunk.width, classify);
-  let gray = rgbaToGray(shrunk.rgba, shrunk.width, shrunk.height);
-  const reads: BoardRead[] = [];
-  while (reads.length < MAX_BOARDS) {
-    const scan = await scanBoard(gray, classifyBox);
-    if (!scan) break;
-
-    const highlightedTiles = findHighlightedTiles(shrunk, scan.corners);
-    reads.push({ corners: scan.corners, placement: scan.placement, reliable: scan.reliable, confidence: scan.minConfidence, highlightedTiles });
-    gray = maskBoard(gray, scan.corners);
-  }
-  return reads;
-}
-
-/** Reads boards at boxes found earlier without searching the screen. A box that no longer holds a board is left out. */
-export async function rereadBoards(frame: ScreenFrame, boxes: BoardCorners[], classify: TileClassifier): Promise<BoardRead[]> {
+/** @returns null when nothing in the frame reads as a chess position */
+export async function readBoard(frame: ScreenFrame, classify: TileClassifier): Promise<BoardRead | null> {
   const shrunk = shrinkFrame(frame);
   const classifyBox = fullFrameBoxClassifier(frame, frame.width / shrunk.width, classify);
   const gray = rgbaToGray(shrunk.rgba, shrunk.width, shrunk.height);
-  const reads: BoardRead[] = [];
-  for (const corners of boxes) {
-    if (boardness(gray, corners) < MIN_REREAD_BOARDNESS) continue;
+  const scan = await scanBoard(gray, classifyBox);
+  if (!scan) return null;
 
-    const result = await classifyBox(corners);
-    if (!hasOneKingEach(result.placement)) continue;
+  const highlightedTiles = findHighlightedTiles(shrunk, scan.corners);
+  return { corners: scan.corners, placement: scan.placement, reliable: scan.reliable, confidence: scan.minConfidence, highlightedTiles };
+}
 
-    const highlightedTiles = findHighlightedTiles(shrunk, corners);
-    const reliable = result.minConfidence >= CONFIDENCE_FLOOR;
-    reads.push({ corners, placement: result.placement, reliable, confidence: result.minConfidence, highlightedTiles });
-  }
-  return reads;
+/**
+ * Reads a board at a box found earlier without searching the frame.
+ * @returns null when the box no longer holds a board
+ */
+export async function rereadBoard(frame: ScreenFrame, corners: BoardCorners, classify: TileClassifier): Promise<BoardRead | null> {
+  const shrunk = shrinkFrame(frame);
+  const gray = rgbaToGray(shrunk.rgba, shrunk.width, shrunk.height);
+  if (boardness(gray, corners) < MIN_REREAD_BOARDNESS) return null;
+
+  const classifyBox = fullFrameBoxClassifier(frame, frame.width / shrunk.width, classify);
+  const result = await classifyBox(corners);
+  if (!hasOneKingEach(result.placement)) return null;
+
+  const highlightedTiles = findHighlightedTiles(shrunk, corners);
+  const reliable = result.minConfidence >= CONFIDENCE_FLOOR;
+  return { corners, placement: result.placement, reliable, confidence: result.minConfidence, highlightedTiles };
 }
 
 export function shrinkFrame(frame: ScreenFrame): ScreenFrame {
@@ -116,18 +107,6 @@ async function scanSecondLook(gray: GrayImage, classifyBox: BoxClassifier): Prom
     best = { scan, boardness: score };
   }
   return best?.scan ?? null;
-}
-
-function maskBoard(gray: GrayImage, corners: BoardCorners): GrayImage {
-  const data = Float32Array.from(gray.data);
-  const left = Math.max(0, Math.floor(corners.x0));
-  const right = Math.min(gray.width, Math.ceil(corners.x1));
-  const top = Math.max(0, Math.floor(corners.y0));
-  const bottom = Math.min(gray.height, Math.ceil(corners.y1));
-  for (let y = top; y < bottom; y++) {
-    data.fill(MASK_GRAY, y * gray.width + left, y * gray.width + right);
-  }
-  return { data, width: gray.width, height: gray.height };
 }
 
 function hasOneKingEach(placement: string): boolean {

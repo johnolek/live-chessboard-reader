@@ -18,82 +18,86 @@ interface PanelBoard extends TrackedBoard {
 // Video controls and animations can hide a board for a single read
 const MISSED_READS_BEFORE_OFF_SCREEN = 2;
 
+/** The one board the panel shows. A board confirmed at another spot replaces it. */
 export class BoardTracker {
-  #boards: PanelBoard[] = [];
-  #lastReads: BoardRead[] = [];
+  #board: PanelBoard | null = null;
+  #lastRead: BoardRead | null = null;
   #nextId = 1;
 
-  get boards(): TrackedBoard[] {
-    return this.#boards;
+  get board(): TrackedBoard | null {
+    return this.#board;
   }
 
-  /** Boxes to re-read: boards on screen, and boards read once that wait for a second read */
-  get watchedCorners(): BoardCorners[] {
-    const onScreen = this.#boards.filter((board) => board.onScreen).map((board) => board.read.corners);
-    const waiting = this.#lastReads.filter((read) => !onScreen.some((corners) => sameBoard(corners, read.corners))).map((read) => read.corners);
-    return [...onScreen, ...waiting];
+  /** The box to re-read: a board read once that waits for a second read, or else the board on screen */
+  get watchedCorners(): BoardCorners | null {
+    if (this.#lastRead && !this.isAtBoard(this.#lastRead.corners)) return this.#lastRead.corners;
+    if (this.#board?.onScreen) return this.#board.read.corners;
+
+    return null;
+  }
+
+  isAtBoard(corners: BoardCorners): boolean {
+    return this.#board !== null && sameSpot(this.#board.read.corners, corners);
   }
 
   /**
-   * A confident read one legal move from a board's position changes it at once.
+   * A confident read one legal move from the board's position changes it at once.
    * Any other change waits until the read before it, at the same spot, showed the same placement.
+   * @param read null when nothing on screen reads as a board
    */
-  confirm(reads: BoardRead[]): void {
-    const confirmed = reads.filter((read) => this.#agreesWithLastRead(read) || this.#isNextMove(read));
-    this.#lastReads = reads;
-    this.#show(confirmed, reads);
+  confirm(read: BoardRead | null): void {
+    const confirmed = read !== null && (this.#agreesWithLastRead(read) || this.#isNextMove(read));
+    this.#lastRead = read;
+    this.#show(confirmed ? read : null, read);
   }
 
-  publish(reads: BoardRead[]): void {
-    this.#lastReads = reads;
-    this.#show(reads, reads);
+  publish(read: BoardRead | null): void {
+    this.#lastRead = read;
+    this.#show(read, read);
   }
 
   #agreesWithLastRead(read: BoardRead): boolean {
-    return this.#lastReads.some((lastRead) => sameBoard(lastRead.corners, read.corners) && lastRead.placement === read.placement);
+    const lastRead = this.#lastRead;
+    if (!lastRead) return false;
+
+    return sameSpot(lastRead.corners, read.corners) && lastRead.placement === read.placement;
   }
 
   #isNextMove(read: BoardRead): boolean {
-    const board = this.#boardAt(read.corners);
+    const board = this.#board;
     // A piece caught mid-slide can read as a legal move to a square it only passes through
-    if (!board || !read.reliable) return false;
+    if (!board || !read.reliable || !sameSpot(board.read.corners, read.corners)) return false;
 
     return isOneMoveApart(board.read.placement, read.placement);
   }
 
-  #boardAt(corners: BoardCorners): PanelBoard | undefined {
-    return this.#boards.find((board) => sameBoard(board.read.corners, corners));
+  /** @param seen what this read found, confirmed or not. A board in mid-change counts as seen. */
+  #show(confirmed: BoardRead | null, seen: BoardRead | null): void {
+    if (confirmed) this.#showRead(confirmed);
+
+    const board = this.#board;
+    if (!board) return;
+
+    const stillThere = seen !== null && sameSpot(board.read.corners, seen.corners);
+    board.missedReads = stillThere ? 0 : board.missedReads + 1;
+    board.onScreen = board.missedReads < MISSED_READS_BEFORE_OFF_SCREEN;
   }
 
-  /** @param seen every board found on this read, confirmed or not. A board in mid-change counts as seen. */
-  #show(confirmed: BoardRead[], seen: BoardRead[]): void {
-    for (const read of confirmed) {
-      const board = this.#boardAt(read.corners);
-      if (!board) {
-        this.#addBoard(read);
-      } else if (board.read.placement !== read.placement) {
-        board.previousRead = board.read;
-        board.read = read;
-      } else {
-        board.read = read;
-      }
+  #showRead(read: BoardRead): void {
+    const board = this.#board;
+    if (!board || !sameSpot(board.read.corners, read.corners)) {
+      this.#board = { id: this.#nextId++, read, previousRead: null, onScreen: true, missedReads: 0 };
+    } else if (board.read.placement !== read.placement) {
+      board.previousRead = board.read;
+      board.read = read;
+    } else {
+      board.read = read;
     }
-    for (const board of this.#boards) {
-      const stillThere = seen.some((read) => sameBoard(board.read.corners, read.corners));
-      board.missedReads = stillThere ? 0 : board.missedReads + 1;
-      board.onScreen = board.missedReads < MISSED_READS_BEFORE_OFF_SCREEN;
-    }
-  }
-
-  /** A new board replaces the boards no longer on screen */
-  #addBoard(read: BoardRead): void {
-    this.#boards = this.#boards.filter((board) => board.onScreen);
-    this.#boards.push({ id: this.#nextId++, read, previousRead: null, onScreen: true, missedReads: 0 });
   }
 }
 
 /** Two boxes are one board when their centers sit within half a board of each other */
-function sameBoard(a: BoardCorners, b: BoardCorners): boolean {
+function sameSpot(a: BoardCorners, b: BoardCorners): boolean {
   const halfBoard = Math.min(a.x1 - a.x0, b.x1 - b.x0) / 2;
   const xDistance = Math.abs((a.x0 + a.x1) / 2 - (b.x0 + b.x1) / 2);
   const yDistance = Math.abs((a.y0 + a.y1) / 2 - (b.y0 + b.y1) / 2);

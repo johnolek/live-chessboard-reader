@@ -1,11 +1,11 @@
-import { join } from "node:path";
 import { app, BrowserWindow, clipboard, desktopCapturer, globalShortcut, ipcMain, screen, session, shell, type DesktopCapturerSource, type Display } from "electron";
 import type { CaptureArea } from "../preload";
 import { LichessBroadcast } from "./lichess_broadcast";
+import { handleRegionPicking, regionOn } from "./region_picker";
+import { loadRendererPage, PRELOAD_PATH } from "./renderer_page";
 import { lichessToken, loadDevelopmentEnv, saveLichessToken, storedLichessToken } from "./settings";
 
 const READ_NOW_SHORTCUT = "CommandOrControl+Alt+F";
-const RENDERER_DIRECTORY = join(import.meta.dirname, "../renderer");
 
 const PANEL_WIDTH = 380;
 const PANEL_HEIGHT = 560;
@@ -21,18 +21,14 @@ function createPanel(): BrowserWindow {
     alwaysOnTop: true,
     title: "Live Chessboard Reader",
     webPreferences: {
-      preload: join(import.meta.dirname, "../preload/index.cjs"),
+      preload: PRELOAD_PATH,
       // The panel reads the screen while another app has focus
       backgroundThrottling: false,
     },
   });
   panel.setAlwaysOnTop(true, "floating");
   panel.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true });
-  if (process.env.ELECTRON_RENDERER_URL) {
-    panel.loadURL(process.env.ELECTRON_RENDERER_URL);
-  } else {
-    panel.loadFile(join(RENDERER_DIRECTORY, "index.html"));
-  }
+  loadRendererPage(panel, "index.html");
   return panel;
 }
 
@@ -43,7 +39,7 @@ function panelDisplay(panel: BrowserWindow): Display {
 
 function captureArea(panel: BrowserWindow): CaptureArea {
   const display = panelDisplay(panel);
-  return { panel: panel.getBounds(), display: display.bounds };
+  return { panel: panel.getBounds(), display: display.bounds, region: regionOn(display) };
 }
 
 function shareDisplayUnderPanel(panel: BrowserWindow): void {
@@ -76,7 +72,7 @@ function watchDisplayChanges(panel: BrowserWindow): void {
 
 function handleLichess(): void {
   const broadcast = new LichessBroadcast();
-  ipcMain.handle("lichess:push", (_event, pgn: string) => broadcast.push(pgn));
+  ipcMain.handle("lichess:push", (_event, pgn: string, startsNewGame: boolean) => broadcast.push(pgn, startsNewGame));
   ipcMain.handle("lichess:round-url", () => broadcast.roundUrl);
   ipcMain.handle("settings:lichess-token", () => storedLichessToken());
   ipcMain.handle("settings:has-lichess-token", () => lichessToken() !== "");
@@ -99,6 +95,7 @@ app.whenReady().then(() => {
   ipcMain.handle("copy-text", (_event, text: string) => clipboard.writeText(text));
   ipcMain.handle("open-web-page", (_event, url: string) => openWebPage(url));
   handleLichess();
+  handleRegionPicking(panel, () => panelDisplay(panel));
   globalShortcut.register(READ_NOW_SHORTCUT, () => panel.webContents.send("read-now"));
 });
 

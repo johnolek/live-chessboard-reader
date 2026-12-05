@@ -32,6 +32,13 @@ export class GameRecord {
     return [placementOf(moves[0].before), ...moves.map((move) => placementOf(move.after))];
   }
 
+  startFen(): string {
+    const moves = this.#chess.history({ verbose: true });
+    if (moves.length === 0) return this.#chess.fen();
+
+    return moves[0].before;
+  }
+
   pgn(boardName: string): string {
     this.#chess.setHeader("Event", "Live Chessboard Reader");
     this.#chess.setHeader("White", boardName);

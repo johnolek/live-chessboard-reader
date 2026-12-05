@@ -1,14 +1,15 @@
-import { readBoards, rereadBoards, type ScreenFrame, type TileClassifier } from "../../core/board_reader";
+import { resolveOrientation } from "@scoriiu/fenshot";
+import { readBoard, rereadBoard, type BoardRead, type ScreenFrame, type TileClassifier } from "../../core/board_reader";
 import { BoardTracker, type TrackedBoard } from "../../core/board_tracker";
 import { ScreenCapture } from "./screen_capture";
 import { loadTileClassifier } from "./tile_classifier";
 
 // A quick re-read took about 0.1 s in the app. This caps reading at five times a second.
 const MIN_READ_INTERVAL_MS = 200;
-const FULL_SEARCH_INTERVAL_MS = 2000;
+const SEARCH_INTERVAL_MS = 2000;
 
 export class ScreenReader {
-  boards = $state<TrackedBoard[]>([]);
+  board = $state<TrackedBoard | null>(null);
   hasRead = $state(false);
   captureFailed = $state(false);
   paused = $state(false);
@@ -16,11 +17,18 @@ export class ScreenReader {
   #tracker = new BoardTracker();
   #classify: TileClassifier | null = null;
   #reading = false;
-  #lastFullSearchAt = -Infinity;
+  #lastSearchAt = -Infinity;
+  #isMirror: (placement: string) => boolean;
+
+  /** @param isMirror whether a placement belongs to the game the panel sent */
+  constructor(isMirror: (placement: string) => boolean) {
+    this.#isMirror = isMirror;
+  }
 
   async start(): Promise<void> {
     window.chessboardReader.onReadNow(() => this.readNow());
     window.chessboardReader.onDisplayChanged(() => this.#restartCaptureUnlessPaused());
+    window.chessboardReader.onRegionChanged(() => this.#forgetBoard());
     this.#classify = await loadTileClassifier();
     await this.#startCapture();
     this.#readOnTimer();
@@ -62,31 +70,38 @@ export class ScreenReader {
   #isReadDue(): boolean {
     if (this.paused) return false;
 
-    const searchDue = performance.now() - this.#lastFullSearchAt >= FULL_SEARCH_INTERVAL_MS;
-    return searchDue || this.#tracker.watchedCorners.length > 0;
+    const searchDue = performance.now() - this.#lastSearchAt >= SEARCH_INTERVAL_MS;
+    return searchDue || this.#tracker.watchedCorners !== null;
   }
 
-  /** Re-reads known boards, and searches the whole screen when that is due or a known board stopped reading */
+  /** Re-reads the watched board, and searches the frame when there is none or it stopped reading */
   async #follow(frame: ScreenFrame, classify: TileClassifier): Promise<void> {
     const watched = this.#tracker.watchedCorners;
-    const searchDue = performance.now() - this.#lastFullSearchAt >= FULL_SEARCH_INTERVAL_MS;
-    if (!searchDue) {
-      const reads = await rereadBoards(frame, watched, classify);
-      if (reads.length === watched.length) {
-        this.#tracker.confirm(reads);
+    if (watched) {
+      const read = await rereadBoard(frame, watched, classify);
+      if (read) {
+        this.#tracker.confirm(read);
         return;
       }
     }
 
-    this.#lastFullSearchAt = performance.now();
-    const reads = await readBoards(frame, classify);
-    this.#tracker.confirm(reads);
+    this.#lastSearchAt = performance.now();
+    const read = await readBoard(frame, classify);
+    this.#tracker.confirm(this.#unlessMirror(read));
   }
 
   async #searchAndPublish(frame: ScreenFrame, classify: TileClassifier): Promise<void> {
-    this.#lastFullSearchAt = performance.now();
-    const reads = await readBoards(frame, classify);
-    this.#tracker.publish(reads);
+    this.#lastSearchAt = performance.now();
+    const read = await readBoard(frame, classify);
+    this.#tracker.publish(this.#unlessMirror(read));
+  }
+
+  /** A Lichess tab showing the followed game must not replace the board it mirrors */
+  #unlessMirror(read: BoardRead | null): BoardRead | null {
+    if (!read || this.#tracker.isAtBoard(read.corners)) return read;
+
+    const placement = resolveOrientation(read.placement).placement;
+    return this.#isMirror(placement) ? null : read;
   }
 
   async #read(record: (frame: ScreenFrame, classify: TileClassifier) => Promise<void>): Promise<void> {
@@ -97,11 +112,19 @@ export class ScreenReader {
     try {
       const frame = await this.#capture.grab();
       await record(frame, classify);
-      this.boards = this.#tracker.boards.map((board) => ({ ...board }));
+      const board = this.#tracker.board;
+      this.board = board && { ...board };
       this.hasRead = true;
     } finally {
       this.#reading = false;
     }
+  }
+
+  /** Board boxes are measured in the captured area. A new region changes that area. */
+  #forgetBoard(): void {
+    this.#tracker = new BoardTracker();
+    this.#lastSearchAt = -Infinity;
+    this.board = null;
   }
 
   async #restartCaptureUnlessPaused(): Promise<void> {
