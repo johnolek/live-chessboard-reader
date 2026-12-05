@@ -43,6 +43,9 @@ const MIN_REREAD_BOARDNESS = 0.5;
 // while squares with different contents differ by 0.083 or more in 95% of pairs
 const UNCHANGED_TILE_DIFFERENCE = 0.02;
 const TILE_PIXELS = 1024;
+// Measured on the test screens: scrolling a board by one pixel changed 13 to 34 squares.
+// A move changes at most 8: four for castling and the highlighted squares.
+const MOVED_BOARD_SQUARES = 12;
 
 /**
  * Up to MAX_BOARDS boards. Each board found is greyed out before the next search.
@@ -68,7 +71,7 @@ export async function readBoards(frame: ScreenFrame, classify: TileClassifier, e
 export class BoardRereader {
   #classified: { corners: BoardCorners; tiles: Float32Array; result: RecognitionResult } | null = null;
 
-  /** @returns null when the box no longer holds a board */
+  /** @returns null when the box no longer holds a board, or the board in it moved or was replaced */
   async reread(frame: ScreenFrame, corners: BoardCorners, classify: TileClassifier): Promise<BoardRead | null> {
     const shrunk = shrinkFrame(frame);
     const gray = rgbaToGray(shrunk.rgba, shrunk.width, shrunk.height);
@@ -76,6 +79,11 @@ export class BoardRereader {
 
     const fullGray = shrunk === frame ? gray : rgbaToGray(frame.rgba, frame.width, frame.height);
     const tiles = extractTiles(fullGray, scaleCorners(corners, frame.width / shrunk.width));
+    if (this.#boardMoved(corners, tiles)) {
+      this.#classified = null;
+      return null;
+    }
+
     const result = await this.#classify(corners, tiles, classify);
     if (!hasOneKingEach(result.placement)) return null;
 
@@ -84,10 +92,18 @@ export class BoardRereader {
     return { corners, placement: result.placement, reliable, confidence: result.minConfidence, highlightedTiles };
   }
 
+  /** A box that slid even slightly off its board reads wrong pieces with the board check still passing */
+  #boardMoved(corners: BoardCorners, tiles: Float32Array): boolean {
+    const last = this.#classified;
+    if (!last || !sameCorners(last.corners, corners)) return false;
+
+    return changedSquares(last.tiles, tiles) >= MOVED_BOARD_SQUARES;
+  }
+
   /** The reference tiles stay those of the last classified read. A slow change still adds up past the threshold. */
   async #classify(corners: BoardCorners, tiles: Float32Array, classify: TileClassifier): Promise<RecognitionResult> {
     const last = this.#classified;
-    if (last && sameCorners(last.corners, corners) && tilesLookTheSame(last.tiles, tiles)) return last.result;
+    if (last && sameCorners(last.corners, corners) && changedSquares(last.tiles, tiles) === 0) return last.result;
 
     const probabilities = await classify(tiles);
     const result = probsToPlacement(probabilities);
@@ -163,14 +179,15 @@ function sameCorners(a: BoardCorners, b: BoardCorners): boolean {
   return a.x0 === b.x0 && a.y0 === b.y0 && a.x1 === b.x1 && a.y1 === b.y1;
 }
 
-/** Every square's mean difference stays under UNCHANGED_TILE_DIFFERENCE */
-function tilesLookTheSame(a: Float32Array, b: Float32Array): boolean {
+/** Squares whose mean difference reaches UNCHANGED_TILE_DIFFERENCE */
+function changedSquares(a: Float32Array, b: Float32Array): number {
+  let changed = 0;
   for (let tile = 0; tile < 64; tile++) {
     let difference = 0;
     for (let pixel = tile * TILE_PIXELS; pixel < (tile + 1) * TILE_PIXELS; pixel++) difference += Math.abs(a[pixel] - b[pixel]);
-    if (difference / TILE_PIXELS >= UNCHANGED_TILE_DIFFERENCE) return false;
+    if (difference / TILE_PIXELS >= UNCHANGED_TILE_DIFFERENCE) changed++;
   }
-  return true;
+  return changed;
 }
 
 function hasOneKingEach(placement: string): boolean {

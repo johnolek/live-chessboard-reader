@@ -81,6 +81,14 @@ describe("BoardTracker", () => {
     expect(tracker.watchedCorners?.x0).toBe(1000);
   });
 
+  it("watches a board's new box a few pixels from the shown one", () => {
+    const tracker = new BoardTracker();
+    tracker.publish(boardAt(0, START));
+
+    tracker.confirm(boardAt(30, SICILIAN));
+    expect(tracker.watchedCorners?.x0).toBe(30);
+  });
+
   it("keeps the other boards a search found, without the shown one", () => {
     const tracker = new BoardTracker();
     tracker.publish(boardAt(0, START));

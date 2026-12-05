@@ -67,6 +67,13 @@ function cropFrame(frame: ScreenFrame, crop: { x: number; y: number; width: numb
   return { rgba, width: crop.width, height: crop.height };
 }
 
+function scrolled(frame: ScreenFrame, pixels: number): ScreenFrame {
+  const rowBytes = frame.width * 4;
+  const rgba = new Uint8ClampedArray(frame.rgba.length).fill(255);
+  rgba.set(frame.rgba.subarray(pixels * rowBytes));
+  return { rgba, width: frame.width, height: frame.height };
+}
+
 function countingClassifier(): { classify: TileClassifier; calls: () => number } {
   let calls = 0;
   return {
@@ -115,6 +122,16 @@ describe("BoardRereader", () => {
     for (let row = top; row < top + 60; row++) changed.rgba.fill(0, (row * frame.width + left) * 4, (row * frame.width + left + 60) * 4);
     await rereader.reread(changed, found.corners, counting.classify);
     expect(counting.calls()).toBe(2);
+  });
+
+  it("leaves out a box whose board scrolled a few pixels", async () => {
+    const frame = loadScreen("tiny-green-merida");
+    const [found] = await readBoards(frame, classify);
+    const rereader = new BoardRereader();
+    await rereader.reread(frame, found.corners, classify);
+
+    const reread = await rereader.reread(scrolled(frame, 3), found.corners, classify);
+    expect(reread).toBeNull();
   });
 
   it("leaves out a box whose board is gone", async () => {

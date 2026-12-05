@@ -51,9 +51,10 @@ export class BoardTracker {
     this.#others = replaced?.onScreen ? [...remaining, replaced.read] : remaining;
   }
 
-  /** The box to re-read: a board read once that waits for a second read, or else the board on screen */
+  /** The box to re-read: where the last read found a board, or else the board while it is on screen */
   get watchedCorners(): BoardCorners | null {
-    if (this.#lastRead && !this.isAtBoard(this.#lastRead.corners)) return this.#lastRead.corners;
+    // After a scroll the last read holds the board's new box. The shown board still has the old one.
+    if (this.#lastRead) return this.#lastRead.corners;
     if (this.#board?.onScreen) return this.#board.read.corners;
 
     return null;
