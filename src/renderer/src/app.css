@@ -8,6 +8,8 @@
   --button: #ececea;
   --button-hover: #e0e0dd;
   --warning: #a35a00;
+  --accent: #2f6fd1;
+  --accent-soft: #dbe7fa;
   font: 14px/1.4 system-ui, sans-serif;
   background: var(--background);
   color: var(--text);
@@ -23,6 +25,8 @@
     --button: #35363b;
     --button-hover: #414248;
     --warning: #f0a040;
+    --accent: #7aa8f0;
+    --accent-soft: #24344d;
   }
 }
 
@@ -127,4 +131,37 @@ button:hover {
 .preview {
   width: 100%;
   aspect-ratio: 1;
+}
+
+button.pressed {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+button.link {
+  border-color: transparent;
+  background: none;
+  color: var(--accent);
+}
+
+.settings {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  color: var(--muted);
+}
+
+.field input {
+  padding: 6px 8px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--card);
+  color: var(--text);
+  font: inherit;
 }

@@ -1,6 +1,8 @@
 import { join } from "node:path";
-import { app, BrowserWindow, clipboard, desktopCapturer, globalShortcut, ipcMain, screen, session, type DesktopCapturerSource, type Display } from "electron";
+import { app, BrowserWindow, clipboard, desktopCapturer, globalShortcut, ipcMain, screen, session, shell, type DesktopCapturerSource, type Display } from "electron";
 import type { CaptureArea } from "../preload";
+import { LichessBroadcast } from "./lichess_broadcast";
+import { lichessToken, loadDevelopmentEnv, saveLichessToken, storedLichessToken } from "./settings";
 
 const READ_NOW_SHORTCUT = "CommandOrControl+Alt+F";
 const RENDERER_DIRECTORY = join(import.meta.dirname, "../renderer");
@@ -72,12 +74,31 @@ function watchDisplayChanges(panel: BrowserWindow): void {
   });
 }
 
+function handleLichess(): void {
+  const broadcast = new LichessBroadcast();
+  ipcMain.handle("lichess:push", (_event, pgn: string) => broadcast.push(pgn));
+  ipcMain.handle("lichess:round-url", () => broadcast.roundUrl);
+  ipcMain.handle("settings:lichess-token", () => storedLichessToken());
+  ipcMain.handle("settings:has-lichess-token", () => lichessToken() !== "");
+  ipcMain.handle("settings:save-lichess-token", (_event, token: string) => saveLichessToken(token));
+}
+
+function openWebPage(url: string): void {
+  const parsed = new URL(url);
+  if (parsed.protocol !== "https:") return;
+
+  shell.openExternal(parsed.toString());
+}
+
 app.whenReady().then(() => {
+  loadDevelopmentEnv();
   const panel = createPanel();
   shareDisplayUnderPanel(panel);
   watchDisplayChanges(panel);
   ipcMain.handle("capture-area", () => captureArea(panel));
   ipcMain.handle("copy-text", (_event, text: string) => clipboard.writeText(text));
+  ipcMain.handle("open-web-page", (_event, url: string) => openWebPage(url));
+  handleLichess();
   globalShortcut.register(READ_NOW_SHORTCUT, () => panel.webContents.send("read-now"));
 });
 

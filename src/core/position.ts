@@ -1,5 +1,6 @@
 import { flipPlacement, placementToFen, resolveOrientation } from "@scoriiu/fenshot";
-import { Chess, type Square } from "chess.js";
+import type { Square } from "chess.js";
+import { loadChess } from "./load_chess";
 import type { BoardRead } from "./board_reader";
 
 export type Side = "w" | "b";
@@ -95,8 +96,7 @@ export function isOneMoveApart(previousPlacement: string, placement: string): bo
 
 function moverBetween(previousPlacement: string, placement: string): Side | null {
   for (const side of ["w", "b"] as const) {
-    // chess.js rejects a position whose side not to move is in check, and a screen read can show one
-    const chess = new Chess(placementToFen(previousPlacement, side), { skipValidation: true });
+    const chess = loadChess(placementToFen(previousPlacement, side));
     const reachesPlacement = chess.moves({ verbose: true }).some((move) => move.after.split(" ")[0] === placement);
     if (reachesPlacement) return side;
   }
