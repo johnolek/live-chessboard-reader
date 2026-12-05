@@ -15,6 +15,25 @@ Get the latest build from [Releases](../../releases).
 - Copy FEN copies the position. Flip turns the board around. The turn button switches who is to move.
 - Pause stops reading the screen. Cmd+Alt+F (Ctrl+Alt+F on Windows and Linux) reads it once.
 
+## Use the position in other tools
+
+The app keeps two files up to date with the board it shows:
+
+- `position.fen` holds the FEN on one line, and is empty when there is no board.
+- `position.json` holds the FEN with these details:
+  - `fen`
+  - `turn`: `w` or `b`
+  - `orientation`: the side at the bottom of the board on screen, `white` or `black`
+  - `lastMove`: `{ "from": "d7", "to": "d5" }`, or `null`
+  - `confidence`: how sure the app is of its least certain square, from 0 to 1
+  - `reliable`: `false` when the app is unsure of the read
+  - `onScreen`: `false` once the board has left the screen
+  - `updatedAt`: when the file was written, in ISO 8601
+
+  Every field except `onScreen` and `updatedAt` is `null` when there is no board.
+
+Both files are replaced whole on every change, so a reader never sees a half-written file. They are written to the app's data folder unless you choose another one in Settings, which shows the folder in use.
+
 ## Build from source
 
 ```bash

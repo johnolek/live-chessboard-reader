@@ -1,9 +1,11 @@
-import { app, BrowserWindow, clipboard, desktopCapturer, globalShortcut, ipcMain, screen, session, shell, type DesktopCapturerSource, type Display } from "electron";
+import { app, BrowserWindow, clipboard, desktopCapturer, dialog, globalShortcut, ipcMain, screen, session, shell, type DesktopCapturerSource, type Display } from "electron";
+import type { PositionFile } from "../core/position_file";
 import type { CaptureArea } from "../preload";
 import { LichessBroadcast } from "./lichess_broadcast";
 import { handleRegionPicking, regionOn } from "./region_picker";
 import { loadRendererPage, PRELOAD_PATH } from "./renderer_page";
-import { lichessToken, loadDevelopmentEnv, saveLichessToken, storedLichessToken } from "./settings";
+import { writePositionFiles } from "./position_files";
+import { lichessToken, loadDevelopmentEnv, positionFolder, saveLichessToken, savePositionFolder, storedLichessToken } from "./settings";
 
 const READ_NOW_SHORTCUT = "CommandOrControl+Alt+F";
 
@@ -79,6 +81,15 @@ function handleLichess(): void {
   ipcMain.handle("settings:save-lichess-token", (_event, token: string) => saveLichessToken(token));
 }
 
+function handlePositionFiles(panel: BrowserWindow): void {
+  ipcMain.handle("position:write", (_event, position: PositionFile) => writePositionFiles(position));
+  ipcMain.handle("settings:position-folder", () => positionFolder());
+  ipcMain.handle("settings:choose-position-folder", async () => {
+    const choice = await dialog.showOpenDialog(panel, { defaultPath: positionFolder(), properties: ["openDirectory", "createDirectory"] });
+    if (!choice.canceled && choice.filePaths[0]) savePositionFolder(choice.filePaths[0]);
+  });
+}
+
 function openWebPage(url: string): void {
   const parsed = new URL(url);
   if (parsed.protocol !== "https:") return;
@@ -95,6 +106,7 @@ app.whenReady().then(() => {
   ipcMain.handle("copy-text", (_event, text: string) => clipboard.writeText(text));
   ipcMain.handle("open-web-page", (_event, url: string) => openWebPage(url));
   handleLichess();
+  handlePositionFiles(panel);
   handleRegionPicking(panel, () => panelDisplay(panel));
   globalShortcut.register(READ_NOW_SHORTCUT, () => panel.webContents.send("read-now"));
 });

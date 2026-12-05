@@ -183,3 +183,9 @@ button.link {
   color: var(--text);
   font: inherit;
 }
+
+.path {
+  color: var(--text);
+  font: 12px/1.4 ui-monospace, monospace;
+  word-break: break-all;
+}

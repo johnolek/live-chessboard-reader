@@ -1,9 +1,11 @@
 <script lang="ts">
   import { IconArrowsUpDown, IconBroadcast, IconCheck, IconCopy, IconExternalLink, IconEye, IconEyeOff } from "@tabler/icons-svelte-runes";
+  import { untrack } from "svelte";
   import { fade } from "svelte/transition";
   import type { Square } from "chess.js";
   import type { TrackedBoard } from "../../core/board_tracker";
   import { describePosition, type Side } from "../../core/position";
+  import { boardPositionFile } from "../../core/position_file";
   import BoardPreview from "./BoardPreview.svelte";
   import { fadeInParams } from "./fade_in";
   import type { LichessFollower } from "./lichess_follower.svelte";
@@ -27,8 +29,17 @@
   let lastMove = $derived<[Square, Square] | null>(position.lastMove ? [position.lastMove.from, position.lastMove.to] : null);
   let following = $derived(follower.following);
 
+  // Confidence changes on nearly every read. It is written with the other fields but does not trigger a write.
+  let positionFileKey = $derived(JSON.stringify([position.fen, position.orientation, position.lastMove, board.read.reliable, board.onScreen]));
+
   $effect(() => {
     if (following) follower.record(position.fen);
+  });
+
+  $effect(() => {
+    positionFileKey;
+    const file = untrack(() => boardPositionFile(position, board.read, board.onScreen, new Date().toISOString()));
+    window.chessboardReader.writePosition(file);
   });
 
   async function copyFen(): Promise<void> {

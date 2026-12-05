@@ -2,6 +2,7 @@
   import { IconBorderCorners, IconPlayerPause, IconPlayerPlay, IconSettings, IconX } from "@tabler/icons-svelte-runes";
   import { onMount } from "svelte";
   import { fade } from "svelte/transition";
+  import { noBoardPositionFile } from "../../core/position_file";
   import BoardCard from "./BoardCard.svelte";
   import { fadeInParams } from "./fade_in";
   import { LichessFollower } from "./lichess_follower.svelte";
@@ -13,12 +14,17 @@
   let view = $state<"board" | "settings">("board");
   let hasLichessToken = $state(false);
   let hasRegion = $state(false);
+  let showsNoBoard = $derived(reader.hasRead && reader.board === null);
 
   onMount(() => {
     reader.start();
     checkLichessToken();
     checkRegion();
     window.chessboardReader.onRegionChanged(() => checkRegion());
+  });
+
+  $effect(() => {
+    if (showsNoBoard) window.chessboardReader.writePosition(noBoardPositionFile(new Date().toISOString()));
   });
 
   async function checkLichessToken(): Promise<void> {

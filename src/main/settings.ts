@@ -12,6 +12,7 @@ interface StoredSettings {
   lichessToken?: string;
   lichessTourId?: string;
   region?: ScreenRegion;
+  positionFolder?: string;
 }
 
 /** The token saved in Settings, or "" */
@@ -54,6 +55,17 @@ export function screenRegion(): ScreenRegion | undefined {
 export function saveScreenRegion(region: ScreenRegion | undefined): void {
   const settings = readSettings();
   settings.region = region;
+  writeSettings(settings);
+}
+
+/** Where position.json and position.fen are written. The app's data folder unless the user chose one. */
+export function positionFolder(): string {
+  return readSettings().positionFolder ?? app.getPath("userData");
+}
+
+export function savePositionFolder(folder: string): void {
+  const settings = readSettings();
+  settings.positionFolder = folder;
   writeSettings(settings);
 }
 
