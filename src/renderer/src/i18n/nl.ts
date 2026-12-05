@@ -1,0 +1,27 @@
+import type { Messages } from "./en";
+
+export const nl: Messages = {
+  resume: "Hervatten",
+  pause: "Pauzeren",
+  selectRegion: "Gebied kiezen",
+  wholeScreen: "Hele scherm",
+  settings: "Instellingen",
+  allowScreenRecording: "Sta schermopname toe voor Live Chessboard Reader in Systeeminstellingen",
+  noBoardOnScreen: "Geen bord op het scherm",
+  confidence: (percent: number) => `Zekerheid ${percent}%`,
+  couldNotReachLichess: "Lichess niet bereikbaar",
+  notOnScreen: "Niet op het scherm",
+  hideBoard: "Bord verbergen",
+  showBoard: "Bord tonen",
+  copyFen: "FEN kopiëren",
+  copied: "Gekopieerd",
+  flip: "Omdraaien",
+  whiteToMove: "Wit aan zet",
+  blackToMove: "Zwart aan zet",
+  followOnLichess: "Volgen op Lichess",
+  openOnLichess: "Openen op Lichess",
+  lichessToken: "Lichess-token",
+  positionFilesFolder: "Map voor positiebestanden",
+  choose: "Kiezen…",
+  done: "Klaar",
+};

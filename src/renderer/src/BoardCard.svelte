@@ -8,6 +8,7 @@
   import { boardPositionFile } from "../../core/position_file";
   import BoardPreview from "./BoardPreview.svelte";
   import { fadeInParams } from "./fade_in";
+  import { t } from "./i18n";
   import type { LichessFollower } from "./lichess_follower.svelte";
 
   const COPIED_SHOWN_MS = 1500;
@@ -71,11 +72,11 @@
 
 <section class="board-card" class:off-screen={!board.onScreen}>
   <div class="status">
-    <span class:warning={!board.read.reliable}>Confidence {Math.round(board.read.confidence * 100)}%</span>
+    <span class:warning={!board.read.reliable}>{t.confidence(Math.round(board.read.confidence * 100))}</span>
     {#if following && follower.pushFailed}
-      <span class="warning" transition:fade={fadeInParams()}>Couldn't reach Lichess</span>
+      <span class="warning" transition:fade={fadeInParams()}>{t.couldNotReachLichess}</span>
     {:else if !board.onScreen}
-      <span transition:fade={fadeInParams()}>Not on screen</span>
+      <span transition:fade={fadeInParams()}>{t.notOnScreen}</span>
     {/if}
   </div>
   {#if showPreview}
@@ -85,24 +86,24 @@
   {/if}
   <div class="actions">
     <button type="button" class="quiet" onclick={togglePreview}>
-      {#if showPreview}<IconEyeOff size={16} /> Hide board{:else}<IconEye size={16} /> Show board{/if}
+      {#if showPreview}<IconEyeOff size={16} /> {t.hideBoard}{:else}<IconEye size={16} /> {t.showBoard}{/if}
     </button>
   </div>
   <code class="fen dims-off-screen">{position.fen}</code>
   <div class="actions">
     <button type="button" class="copy" onclick={copyFen}>
-      {#if copied}<IconCheck size={16} /> Copied{:else}<IconCopy size={16} /> Copy FEN{/if}
+      {#if copied}<IconCheck size={16} /> {t.copied}{:else}<IconCopy size={16} /> {t.copyFen}{/if}
     </button>
-    <button type="button" onclick={() => (flipped = !flipped)}><IconArrowsUpDown size={16} /> Flip</button>
+    <button type="button" onclick={() => (flipped = !flipped)}><IconArrowsUpDown size={16} /> {t.flip}</button>
     <button type="button" onclick={switchTurn}>
       <span class="turn-dot" class:black={position.turn === "b"}></span>
-      {position.turn === "w" ? "White to move" : "Black to move"}
+      {position.turn === "w" ? t.whiteToMove : t.blackToMove}
     </button>
   </div>
   <div class="actions">
-    <button type="button" class:pressed={following} aria-pressed={following} onclick={toggleFollowing}><IconBroadcast size={16} /> Follow on Lichess</button>
+    <button type="button" class:pressed={following} aria-pressed={following} onclick={toggleFollowing}><IconBroadcast size={16} /> {t.followOnLichess}</button>
     {#if following && follower.roundUrl}
-      <button type="button" class="link" transition:fade={fadeInParams()} onclick={() => window.chessboardReader.openWebPage(follower.roundUrl!)}><IconExternalLink size={16} /> Open on Lichess</button>
+      <button type="button" class="link" transition:fade={fadeInParams()} onclick={() => window.chessboardReader.openWebPage(follower.roundUrl!)}><IconExternalLink size={16} /> {t.openOnLichess}</button>
     {/if}
   </div>
 </section>

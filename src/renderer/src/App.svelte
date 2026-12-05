@@ -5,6 +5,7 @@
   import { noBoardPositionFile } from "../../core/position_file";
   import BoardCard from "./BoardCard.svelte";
   import { fadeInParams } from "./fade_in";
+  import { t } from "./i18n";
   import { LichessFollower } from "./lichess_follower.svelte";
   import { ScreenReader } from "./screen_reader.svelte";
   import SettingsView from "./SettingsView.svelte";
@@ -47,18 +48,18 @@
   {:else}
     <div class="actions">
       {#if reader.paused}
-        <button type="button" onclick={() => reader.resume()}><IconPlayerPlay size={16} /> Resume</button>
+        <button type="button" onclick={() => reader.resume()}><IconPlayerPlay size={16} /> {t.resume}</button>
       {:else}
-        <button type="button" onclick={() => reader.pause()}><IconPlayerPause size={16} /> Pause</button>
+        <button type="button" onclick={() => reader.pause()}><IconPlayerPause size={16} /> {t.pause}</button>
       {/if}
-      <button type="button" onclick={() => window.chessboardReader.selectRegion()}><IconBorderCorners size={16} /> Select region</button>
+      <button type="button" onclick={() => window.chessboardReader.selectRegion()}><IconBorderCorners size={16} /> {t.selectRegion}</button>
       {#if hasRegion}
-        <button type="button" class="icon-only" title="Whole screen" aria-label="Whole screen" onclick={() => window.chessboardReader.clearRegion()}><IconX size={16} /></button>
+        <button type="button" class="icon-only" title={t.wholeScreen} aria-label={t.wholeScreen} onclick={() => window.chessboardReader.clearRegion()}><IconX size={16} /></button>
       {/if}
-      <button type="button" class="icon-only settings-button" title="Settings" aria-label="Settings" onclick={() => (view = "settings")}><IconSettings size={16} /></button>
+      <button type="button" class="icon-only settings-button" title={t.settings} aria-label={t.settings} onclick={() => (view = "settings")}><IconSettings size={16} /></button>
     </div>
     {#if reader.captureFailed}
-      <p class="notice" transition:fade={fadeInParams()}>Allow screen recording for Live Chessboard Reader in System Settings</p>
+      <p class="notice" transition:fade={fadeInParams()}>{t.allowScreenRecording}</p>
     {:else if reader.board}
       {#key reader.board.id}
         <div in:fade={fadeInParams()}>
@@ -66,7 +67,7 @@
         </div>
       {/key}
     {:else if reader.hasRead}
-      <p class="notice" transition:fade={fadeInParams()}>No board on screen</p>
+      <p class="notice" transition:fade={fadeInParams()}>{t.noBoardOnScreen}</p>
     {/if}
   {/if}
 </main>

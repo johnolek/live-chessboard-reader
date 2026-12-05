@@ -1,0 +1,27 @@
+export const en = {
+  resume: "Resume",
+  pause: "Pause",
+  selectRegion: "Select region",
+  wholeScreen: "Whole screen",
+  settings: "Settings",
+  allowScreenRecording: "Allow screen recording for Live Chessboard Reader in System Settings",
+  noBoardOnScreen: "No board on screen",
+  confidence: (percent: number) => `Confidence ${percent}%`,
+  couldNotReachLichess: "Couldn't reach Lichess",
+  notOnScreen: "Not on screen",
+  hideBoard: "Hide board",
+  showBoard: "Show board",
+  copyFen: "Copy FEN",
+  copied: "Copied",
+  flip: "Flip",
+  whiteToMove: "White to move",
+  blackToMove: "Black to move",
+  followOnLichess: "Follow on Lichess",
+  openOnLichess: "Open on Lichess",
+  lichessToken: "Lichess token",
+  positionFilesFolder: "Position files folder",
+  choose: "Choose…",
+  done: "Done",
+};
+
+export type Messages = typeof en;

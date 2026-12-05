@@ -1,6 +1,7 @@
 <script lang="ts">
   import { IconFolder } from "@tabler/icons-svelte-runes";
   import { onMount } from "svelte";
+  import { t } from "./i18n";
 
   let { ondone }: { ondone: () => void } = $props();
   let lichessToken = $state("");
@@ -24,17 +25,17 @@
 
 <section class="settings">
   <label class="field">
-    Lichess token
+    {t.lichessToken}
     <input type="password" bind:value={lichessToken} autocomplete="off" spellcheck="false" />
   </label>
   <div class="field">
-    Position files folder
+    {t.positionFilesFolder}
     <code class="path">{positionFolder}</code>
     <div class="actions">
-      <button type="button" onclick={choosePositionFolder}><IconFolder size={16} /> Choose…</button>
+      <button type="button" onclick={choosePositionFolder}><IconFolder size={16} /> {t.choose}</button>
     </div>
   </div>
   <div class="actions">
-    <button type="button" onclick={save}>Done</button>
+    <button type="button" onclick={save}>{t.done}</button>
   </div>
 </section>
