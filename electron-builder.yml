@@ -1,5 +1,6 @@
 appId: io.github.johnolek.live-chessboard-reader
 productName: Live Chessboard Reader
+artifactName: Live-Chessboard-Reader-${version}-${arch}.${ext}
 files:
   - out/**/*
   - package.json
@@ -21,6 +22,3 @@ linux:
   target:
     - target: AppImage
       arch: [x64]
-publish:
-  provider: github
-  releaseType: draft
